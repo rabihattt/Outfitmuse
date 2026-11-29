@@ -1,18 +1,16 @@
 import { useState, useEffect } from "react";
-import { 
-  Sparkles, 
-  Check, 
-  ArrowLeft, 
-  ArrowRight, 
-  HelpCircle, 
-  Ruler, 
-  User, 
-  Palette, 
-  Scissors, 
-  HeartHandshake, 
-  Compass, 
+import {
+  Sparkles,
+  Check,
+  ArrowLeft,
+  ArrowRight,
+  Ruler,
+  User,
+  Palette,
+  Scissors,
+  HeartHandshake,
+  Compass,
   Lightbulb,
-  CheckCircle2
 } from "lucide-react";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
@@ -21,7 +19,7 @@ const questions = [
   {
     field: "height",
     title: "What is your vertical height profile?",
-    subtitle: "Select your height bracket or provide precise measurement.",
+    subtitle: "Select a bracket or enter your exact height.",
     type: "height",
     icon: Ruler,
     options: [
@@ -36,7 +34,7 @@ const questions = [
   {
     field: "bodyShape",
     title: "Which body silhouette best describes you?",
-    subtitle: "Helps us calculate flattering hem lengths and drape geometries.",
+    subtitle: "Guides hemline balance and tailoring drape.",
     type: "single",
     icon: User,
     options: [
@@ -51,7 +49,7 @@ const questions = [
   {
     field: "preferredStyles",
     title: "Which fashion aesthetics resonate with you?",
-    subtitle: "Select all personal style genres you naturally gravitate towards.",
+    subtitle: "Choose every aesthetic you gravitate toward.",
     type: "multiple",
     icon: Sparkles,
     options: [
@@ -68,7 +66,7 @@ const questions = [
   {
     field: "favoriteColors",
     title: "Which color palettes illuminate your wardrobe?",
-    subtitle: "Choose the color families you feel most confident wearing.",
+    subtitle: "Select the tones you feel best wearing.",
     type: "multiple",
     icon: Palette,
     options: [
@@ -83,7 +81,7 @@ const questions = [
   {
     field: "dislikedColorsPatterns",
     title: "Are there colors or prints you prefer to avoid?",
-    subtitle: "We will filter these out of your AI recommendation capsules.",
+    subtitle: "Excluded from your curated capsules.",
     type: "multiple",
     icon: Scissors,
     options: [
@@ -99,7 +97,7 @@ const questions = [
   {
     field: "preferredClothingItems",
     title: "Which staple garments define your day-to-day?",
-    subtitle: "Select your favorite wardrobe foundation pieces.",
+    subtitle: "Your wardrobe foundation pieces.",
     type: "multiple",
     icon: Scissors,
     options: [
@@ -118,7 +116,7 @@ const questions = [
   {
     field: "preferredFits",
     title: "What garment silhouette fits do you prefer?",
-    subtitle: "How would you like garments to sit on your frame?",
+    subtitle: "How garments should drape on your frame.",
     type: "multiple",
     icon: Scissors,
     options: [
@@ -132,7 +130,7 @@ const questions = [
   {
     field: "comfortableOutfitType",
     title: "Which aesthetic mood feels most authentically you?",
-    subtitle: "The overall sensation you look for when checking the mirror.",
+    subtitle: "Your signature daily energy.",
     type: "single",
     icon: HeartHandshake,
     options: [
@@ -146,7 +144,7 @@ const questions = [
   {
     field: "preferredOccasions",
     title: "Which occasions do you need curated looks for?",
-    subtitle: "We prioritize styling rules for your daily routines.",
+    subtitle: "Prioritized in daily outfit ranking.",
     type: "multiple",
     icon: Compass,
     options: [
@@ -162,7 +160,7 @@ const questions = [
   {
     field: "fashionInspirations",
     title: "Where do you draw creative style inspiration?",
-    subtitle: "Helps the AI adapt moodboard references to your closet.",
+    subtitle: "Aligns moodboard references with your closet.",
     type: "multiple",
     icon: Lightbulb,
     options: [
@@ -199,7 +197,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
   const [loading, setLoading] = useState(false);
   const [existingProfileLoaded, setExistingProfileLoaded] = useState(false);
 
-  // If user already has a style profile, pre-fill it for review/editing!
   useEffect(() => {
     const fetchExistingProfile = async () => {
       const token = sessionStorage.getItem("token");
@@ -226,8 +223,8 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
           });
           setExistingProfileLoaded(true);
         }
-      } catch (err) {
-        // No existing profile, that's normal for onboarding
+      } catch {
+        // Normal for first-time onboarding
       }
     };
 
@@ -238,7 +235,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
   const progress = ((currentStep + 1) / questions.length) * 100;
   const CurrentIcon = currentQuestion.icon || Sparkles;
 
-  // Single Selection
   const handleSingleSelect = (field, value) => {
     setAnswers((prev) => ({
       ...prev,
@@ -247,7 +243,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
     setError("");
   };
 
-  // Multiple Selection
   const handleMultipleSelect = (field, value) => {
     setAnswers((prev) => {
       let updated;
@@ -277,24 +272,22 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
     setError("");
   };
 
-  // Validation
   const validateQuestion = () => {
     const value = answers[currentQuestion.field];
 
     if (Array.isArray(value) && value.length === 0) {
-      setError("Please select at least one preference option to proceed.");
+      setError("Please select at least one option to continue.");
       return false;
     }
 
     if (!Array.isArray(value) && !value.trim()) {
-      setError("Please select or enter your answer.");
+      setError("Please select or enter an answer.");
       return false;
     }
 
     return true;
   };
 
-  // Step Forward
   const handleNext = () => {
     if (!validateQuestion()) return;
     setError("");
@@ -304,7 +297,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
     }
   };
 
-  // Step Backward
   const handlePrevious = () => {
     setError("");
     if (currentStep > 0) {
@@ -312,7 +304,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
     }
   };
 
-  // Submit Profile
   const handleSubmit = async () => {
     if (!validateQuestion()) return;
 
@@ -337,7 +328,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
 
       const data = await response.json();
 
-      // If already exists (409), treat as completed
       if (response.status === 409) {
         if (onComplete) onComplete(answers);
         return;
@@ -363,250 +353,241 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F3EE] px-4 py-10 sm:px-8 text-[#292526]">
-      <div className="mx-auto max-w-3xl space-y-8 animate-fade-in">
-        
-        {/* Editorial Top Bar */}
-        <div className="flex items-center justify-between pb-6 border-b border-[#E8E0D7]">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#452C3A] text-xs font-bold text-[#F7F3EE]">
-              OM
-            </span>
-            <div>
-              <span className="font-serif-editorial text-xl font-bold tracking-wider text-[#452C3A]">
-                OUTFITMUSE
-              </span>
-              <p className="text-[11px] text-[#84917C] font-semibold">
-                Haute Style Questionnaire
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4">
-            {onBackToDashboard && (
-              <button
-                type="button"
-                onClick={onBackToDashboard}
-                className="text-xs font-semibold text-[#686163] hover:text-[#452C3A] transition"
-              >
-                ← Back to Atelier
-              </button>
-            )}
-
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                className="rounded-full border border-[#DCCDBD] bg-white px-4 py-1.5 text-xs font-semibold text-[#686163] hover:text-[#452C3A]"
-              >
-                Sign out
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Questionnaire Intro */}
-        <div className="text-center space-y-2 pt-2">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#F4E8E9] px-3.5 py-1 text-xs font-bold text-[#452C3A]">
-            <Sparkles className="h-3.5 w-3.5 text-[#C58D91]" />
-            Personal Aesthetic Blueprint
+    <div className="mx-auto max-w-3xl space-y-7 animate-fade-in">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#DADDE2]">
+        <div>
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D98286]">
+            <Sparkles className="h-3.5 w-3.5 text-[#D98286]" />
+            Style Blueprint
           </span>
-
-          <h2 className="font-serif-editorial text-3xl sm:text-4xl font-bold tracking-tight text-[#452C3A]">
-            Refine Your Style Persona
-          </h2>
-
-          <p className="mx-auto max-w-lg text-xs leading-relaxed text-[#686163]">
-            These fashion preferences guide our algorithms to curate silhouettes, color harmonies, and weather-adaptive daily pairings for your wardrobe.
-          </p>
+          <h1 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#2D2626] mt-1">
+            {existingProfileLoaded ? "Your Aesthetic Profile" : "Define Your Style Persona"}
+          </h1>
         </div>
 
-        {/* Smooth Progress Indicator */}
-        <div className="space-y-2">
-          <div className="flex justify-between text-xs font-semibold">
-            <span className="text-[#452C3A]">
-              Stage {currentStep + 1} of {questions.length}
-            </span>
-            <span className="text-[#84917C]">
-              {Math.round(progress)}% Complete
-            </span>
-          </div>
-
-          <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCCDBD]/40">
-            <div
-              className="h-full rounded-full bg-[#452C3A] transition-all duration-500 ease-out"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Question Card Frame */}
-        <div className="rounded-3xl border border-[#DCCDBD] bg-white p-6 sm:p-10 shadow-xs">
-          
-          {/* Question Title Header */}
-          <div className="mb-8 space-y-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FAF6F2] text-[#452C3A]">
-                <CurrentIcon className="h-4 w-4 text-[#C58D91]" />
-              </div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#84917C]">
-                Question {currentStep + 1}
-              </span>
-            </div>
-
-            <h3 className="font-serif-editorial text-2xl sm:text-3xl font-bold leading-snug text-[#452C3A]">
-              {currentQuestion.title}
-            </h3>
-
-            <p className="text-xs text-[#686163]">
-              {currentQuestion.subtitle}
-            </p>
-
-            {currentQuestion.type === "multiple" && (
-              <span className="inline-block rounded-md bg-[#EDF1EC] px-2.5 py-0.5 text-[10px] font-bold text-[#84917C] uppercase tracking-wider">
-                Multiple selections permitted
-              </span>
-            )}
-          </div>
-
-          {/* Height Question Type */}
-          {currentQuestion.type === "height" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {currentQuestion.options.map((option) => {
-                  const active = answers.height === option;
-                  return (
-                    <button
-                      key={option}
-                      type="button"
-                      onClick={() => {
-                        setManualHeight("");
-                        handleSingleSelect("height", option);
-                      }}
-                      className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all ${
-                        active
-                          ? "border-[#452C3A] bg-[#452C3A] text-[#F7F3EE] shadow-xs"
-                          : "border-[#E8E0D7] bg-[#FAF6F2] text-[#292526] hover:border-[#C58D91] hover:bg-white"
-                      }`}
-                    >
-                      <span>{option}</span>
-                      {active && <Check className="h-4 w-4 text-[#C58D91]" />}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Manual Height Input */}
-              <div className="pt-4 border-t border-[#E8E0D7]">
-                <label className="mb-1.5 block text-xs font-semibold text-[#452C3A]">
-                  Or input exact metric height:
-                </label>
-                <input
-                  type="text"
-                  value={manualHeight}
-                  onChange={(e) => {
-                    setManualHeight(e.target.value);
-                    handleSingleSelect("height", e.target.value);
-                  }}
-                  placeholder='e.g. 168 cm or 5&apos;6"'
-                  className="h-11 w-full rounded-xl border border-[#DCCDBD] bg-white px-4 text-xs text-[#292526] placeholder:text-[#686163]/50 outline-none transition focus:border-[#452C3A]"
-                />
-              </div>
-            </div>
+        <div className="flex items-center gap-3">
+          {onBackToDashboard && (
+            <button
+              type="button"
+              onClick={onBackToDashboard}
+              className="btn-outline-ivory rounded-full px-4 py-2 text-xs"
+            >
+              ← Back to Atelier
+            </button>
           )}
 
-          {/* Single or Multiple Selection Question Types */}
-          {(currentQuestion.type === "single" ||
-            currentQuestion.type === "multiple") && (
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="rounded-full border border-[#DADDE2] bg-white px-4 py-2 text-xs font-semibold text-[#6E615F] transition hover:border-[#D98286] hover:text-[#2D2626]"
+            >
+              Sign out
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Progress Bar & Step Dots */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between text-xs font-semibold">
+          <span className="text-[#2D2626]">
+            Step {currentStep + 1} of {questions.length}
+          </span>
+          <span className="text-[#D98286]">{Math.round(progress)}%</span>
+        </div>
+
+        <div className="h-2 w-full overflow-hidden rounded-full bg-[#DADDE2]/70">
+          <div
+            className="h-full rounded-full bg-gradient-to-r from-[#D98286] via-[#F3ACA6] to-[#F2C5C7] transition-all duration-500 ease-out"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+
+        <div className="flex gap-1.5 pt-1">
+          {questions.map((q, idx) => (
+            <button
+              key={q.field}
+              type="button"
+              onClick={() => {
+                if (idx < currentStep || existingProfileLoaded) {
+                  setError("");
+                  setCurrentStep(idx);
+                }
+              }}
+              aria-label={`Step ${idx + 1}`}
+              className={`h-1.5 flex-1 rounded-full transition-all ${
+                idx === currentStep
+                  ? "bg-[#D98286]"
+                  : idx < currentStep
+                  ? "bg-[#F3ACA6]"
+                  : "bg-[#DADDE2]"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Question Card */}
+      <div
+        key={currentQuestion.field}
+        className="rounded-3xl border border-[#DADDE2] bg-white p-6 sm:p-10 shadow-[0_16px_42px_-24px_rgba(45,38,38,0.16)] animate-fade-in"
+      >
+        <div className="mb-7 space-y-2">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F2C5C7]/60 text-[#D98286]">
+              <CurrentIcon className="h-4 w-4" />
+            </div>
+            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6E615F]">
+              Question {currentStep + 1}
+            </span>
+            {currentQuestion.type === "multiple" && (
+              <span className="rounded-full bg-[#F8EFDA] border border-[#DADDE2] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#4E4240]">
+                Multi-Select
+              </span>
+            )}
+          </div>
+
+          <h2 className="font-serif-editorial text-2xl sm:text-3xl font-semibold leading-snug text-[#2D2626]">
+            {currentQuestion.title}
+          </h2>
+
+          <p className="text-xs text-[#6E615F]">{currentQuestion.subtitle}</p>
+        </div>
+
+        {/* Height Input */}
+        {currentQuestion.type === "height" && (
+          <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {currentQuestion.options.map((option) => {
-                const selected = isSelected(currentQuestion.field, option);
-
+                const active = answers.height === option;
                 return (
                   <button
                     key={option}
                     type="button"
                     onClick={() => {
-                      if (currentQuestion.type === "single") {
-                        handleSingleSelect(currentQuestion.field, option);
-                      } else {
-                        handleMultipleSelect(currentQuestion.field, option);
-                      }
+                      setManualHeight("");
+                      handleSingleSelect("height", option);
                     }}
                     className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 ${
-                      selected
-                        ? "border-[#452C3A] bg-[#452C3A] text-[#F7F3EE] shadow-xs"
-                        : "border-[#E8E0D7] bg-[#FAF6F2] text-[#292526] hover:border-[#C58D91] hover:bg-white"
+                      active
+                        ? "border-[#D98286] bg-[#D98286] text-white shadow-[0_10px_24px_-12px_rgba(217,130,134,0.65)]"
+                        : "border-[#DADDE2] bg-[#FCF9F2] text-[#2D2626] hover:border-[#F3ACA6] hover:bg-[#F8EFDA]/70"
                     }`}
                   >
                     <span>{option}</span>
                     <span
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center text-xs transition-colors ${
-                        currentQuestion.type === "multiple"
-                          ? "rounded-md"
-                          : "rounded-full"
-                      } ${
-                        selected
-                          ? "bg-[#C58D91] text-white"
-                          : "border border-[#DCCDBD] bg-white"
+                      className={`flex h-5 w-5 items-center justify-center rounded-full ${
+                        active ? "bg-[#F2C5C7] text-[#2D2626]" : "border border-[#DADDE2] bg-white"
                       }`}
                     >
-                      {selected && <Check className="h-3 w-3" />}
+                      {active && <Check className="h-3 w-3" />}
                     </span>
                   </button>
                 );
               })}
             </div>
-          )}
 
-          {/* Error Message */}
-          {error && (
-            <div className="mt-6 rounded-2xl border border-[#C58D91] bg-[#F4E8E9] p-3.5 text-xs font-semibold text-[#452C3A] animate-fade-in">
-              {error}
+            <div className="pt-4 border-t border-[#DADDE2]">
+              <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[#6E615F]">
+                Or enter exact height
+              </label>
+              <input
+                type="text"
+                value={manualHeight}
+                onChange={(e) => {
+                  setManualHeight(e.target.value);
+                  handleSingleSelect("height", e.target.value);
+                }}
+                placeholder='e.g. 168 cm or 5&apos;6"'
+                className="input-luxury h-11 w-full rounded-xl px-4 text-xs"
+              />
             </div>
-          )}
+          </div>
+        )}
 
-          {/* Navigation Controls */}
-          <div className="mt-10 flex items-center justify-between gap-4 pt-6 border-t border-[#E8E0D7]">
+        {/* Single & Multiple Selection */}
+        {(currentQuestion.type === "single" || currentQuestion.type === "multiple") && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {currentQuestion.options.map((option) => {
+              const selected = isSelected(currentQuestion.field, option);
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  onClick={() => {
+                    if (currentQuestion.type === "single") {
+                      handleSingleSelect(currentQuestion.field, option);
+                    } else {
+                      handleMultipleSelect(currentQuestion.field, option);
+                    }
+                  }}
+                  className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 ${
+                    selected
+                      ? "border-[#D98286] bg-[#D98286] text-white shadow-[0_10px_24px_-12px_rgba(217,130,134,0.65)]"
+                      : "border-[#DADDE2] bg-[#FCF9F2] text-[#2D2626] hover:border-[#F3ACA6] hover:bg-[#F8EFDA]/70"
+                  }`}
+                >
+                  <span>{option}</span>
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center transition-colors ${
+                      currentQuestion.type === "multiple" ? "rounded-md" : "rounded-full"
+                    } ${
+                      selected
+                        ? "bg-[#F2C5C7] text-[#2D2626]"
+                        : "border border-[#DADDE2] bg-white"
+                    }`}
+                  >
+                    {selected && <Check className="h-3 w-3" />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Error */}
+        {error && (
+          <div className="mt-5 rounded-2xl border border-[#D98286] bg-[#F2C5C7]/45 p-3.5 text-xs font-semibold text-[#2D2626] animate-fade-in">
+            {error}
+          </div>
+        )}
+
+        {/* Controls */}
+        <div className="mt-8 flex items-center justify-between gap-4 pt-6 border-t border-[#DADDE2]">
+          <button
+            type="button"
+            onClick={handlePrevious}
+            disabled={currentStep === 0 || loading}
+            className="btn-outline-ivory inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs disabled:opacity-40"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Previous</span>
+          </button>
+
+          {currentStep < questions.length - 1 ? (
             <button
               type="button"
-              onClick={handlePrevious}
-              disabled={currentStep === 0 || loading}
-              className="flex items-center gap-2 rounded-full border border-[#DCCDBD] bg-white px-5 py-2.5 text-xs font-semibold text-[#686163] transition hover:text-[#452C3A] disabled:opacity-40"
+              onClick={handleNext}
+              className="btn-primary group inline-flex items-center gap-2 rounded-full px-7 py-2.5 text-xs"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Previous</span>
+              <span>Continue</span>
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </button>
-
-            {currentStep < questions.length - 1 ? (
-              <button
-                type="button"
-                onClick={handleNext}
-                className="flex items-center gap-2 rounded-full bg-[#452C3A] px-7 py-2.5 text-xs font-semibold text-[#F7F3EE] shadow-sm transition hover:bg-[#57384A]"
-              >
-                <span>Continue</span>
-                <ArrowRight className="h-3.5 w-3.5 text-[#C58D91]" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading}
-                className="flex items-center gap-2 rounded-full bg-[#452C3A] px-8 py-3 text-xs font-semibold text-[#F7F3EE] shadow-md transition hover:bg-[#57384A] disabled:opacity-60"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-[#C58D91]" />
-                <span>{loading ? "Recording Preferences..." : "Finalize Style Blueprint"}</span>
-              </button>
-            )}
-          </div>
-
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={loading}
+              className="btn-primary inline-flex items-center gap-2 rounded-full px-8 py-3 text-xs disabled:opacity-60"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>{loading ? "Saving..." : "Save Style Blueprint"}</span>
+            </button>
+          )}
         </div>
-
-        {/* Bottom Editorial Footnote */}
-        <p className="text-center text-[11px] text-[#686163]">
-          Your questionnaire data is strictly encrypted and used solely for generating private outfit suggestions.
-        </p>
-
       </div>
     </div>
   );

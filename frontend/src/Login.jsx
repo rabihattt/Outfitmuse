@@ -1,8 +1,21 @@
 import { useState } from "react";
 import HERO_IMAGE from "./assets/hero.png";
-import { Eye, EyeOff, Sparkles, ArrowRight, ShieldCheck } from "lucide-react";
+import CAPSULE_IMAGE from "./assets/editorial-capsule.jpg";
+import REGISTER_IMAGE from "./assets/register.png";
+import {
+  Eye,
+  EyeOff,
+  Sparkles,
+  ArrowRight,
+  ShieldCheck,
+  CloudSun,
+  Shirt,
+  Layers,
+  Check,
+} from "lucide-react";
 import { GoogleIcon, AppleIcon } from "./Icons";
 import Footer from "./components/Footer";
+import { RevealSection } from "./components/MotionPrimitives";
 
 export default function Login({ onSwitch, onLogin, onAdminLogin }) {
   const [email, setEmail] = useState("");
@@ -10,10 +23,34 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [activeLook, setActiveLook] = useState(0);
+
+  const lookPreviews = [
+    {
+      image: HERO_IMAGE,
+      tag: "Look 01",
+      title: "Ivory & Rose Tailoring",
+      match: "98% Match",
+    },
+    {
+      image: CAPSULE_IMAGE,
+      tag: "Look 02",
+      title: "Curated Pastel Capsule",
+      match: "96% Match",
+    },
+    {
+      image: REGISTER_IMAGE,
+      tag: "Look 03",
+      title: "Structured Atelier Coat",
+      match: "95% Match",
+    },
+  ];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
 
     try {
@@ -45,220 +82,479 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
     }
   };
 
+  const scrollToSignIn = () => {
+    const el = document.getElementById("signin-panel");
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("email")?.focus();
+    }
+  };
+
   return (
-    <div className="flex min-h-screen flex-col justify-between  text-[#292526]">
-      
-      {/* Main Split Layout */}
-      <div className="flex flex-1 flex-col lg:flex-row">
-        
-        {/* Left Editorial Visual Section */}
-        <div className="relative hidden lg:flex lg:w-1/2 overflow-hidden">
-          <img
-            src={HERO_IMAGE}
-            alt="OutfitMuse Haute Styling"
-            className="absolute inset-0 h-full w-full object-cover opacity-85 mix-blend-luminosity scale-105 transition-transform duration-1000 hover:scale-100"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#452C3A] via-[#452C3A]/40 to-transparent" />
-          
-          {/* Editorial Overlay Caption */}
-          <div className="relative z-10 flex h-full w-full flex-col justify-between p-12 lg:p-16 text-[#F7F3EE]">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F7F3EE] text-sm font-bold text-[#452C3A] shadow-md">
-                OM
-              </span>
-              <span className="font-serif-editorial text-2xl font-bold tracking-widest text-[#F7F3EE]">
+    <div className="flex min-h-screen flex-col justify-between bg-[#F7F1E4] text-[#2D2626] atelier-grid-bg">
+      {/* Editorial Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#DADDE2] bg-[#F7F1E4]/90 backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-12">
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full gradient-pastel-rose text-xs font-semibold tracking-widest text-white shadow-xs">
+              OM
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#F7F1E4] bg-[#F2C5C7]" />
+            </span>
+            <div>
+              <span className="font-serif-editorial text-xl font-semibold tracking-[0.15em] text-[#2D2626]">
                 OUTFITMUSE
               </span>
             </div>
+          </div>
 
-            <div className="space-y-4 max-w-md">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#DCCDBD]/40 bg-[#452C3A]/60 backdrop-blur-md px-3.5 py-1 text-xs font-semibold text-[#DCCDBD]">
-                <Sparkles className="h-3.5 w-3.5 text-[#C58D91]" />
-                Personalized Haute Intelligence
-              </span>
-              <h2 className="font-serif-editorial text-4xl lg:text-5xl font-bold leading-tight tracking-tight text-[#F7F3EE]">
-                Dress with effortless intent, every morning.
-              </h2>
-              <p className="text-sm leading-relaxed text-[#DCCDBD]/90">
-                Experience a tailored wardrobe companion that harmonizes your silhouette, colors, and daily occasions into timeless looks.
-              </p>
-            </div>
+          <nav className="hidden md:flex items-center gap-8 text-xs font-semibold tracking-wide text-[#6E615F]">
+            <a href="#atelier-pillars" className="transition hover:text-[#D98286]">
+              The Atelier
+            </a>
+            <a href="#editorial-lookbook" className="transition hover:text-[#D98286]">
+              Lookbook
+            </a>
+            <button
+              type="button"
+              onClick={scrollToSignIn}
+              className="transition hover:text-[#D98286]"
+            >
+              Sign In
+            </button>
+          </nav>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onSwitch}
+              className="btn-primary rounded-full px-5 py-2 text-xs"
+            >
+              Join Atelier
+            </button>
           </div>
         </div>
+      </header>
 
-        {/* Right Form Section */}
-        <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2 lg:px-16">
-          <div className="w-full max-w-[420px] space-y-8 animate-fade-in">
-            
-            {/* Header / Brand on Mobile */}
-            <div className="text-center lg:text-left space-y-2">
-              <div className="flex items-center justify-center lg:justify-start gap-2.5 mb-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#452C3A] text-xs font-bold text-[#F7F3EE]">
-                  OM
-                </span>
-                <span className="font-serif-editorial text-xl font-bold tracking-wider text-[#452C3A]">
-                  OUTFITMUSE
-                </span>
-              </div>
-              <h1 className="font-serif-editorial text-3xl font-bold tracking-tight text-[#452C3A] sm:text-4xl">
-                Welcome Back
-              </h1>
-              <p className="text-sm text-[#686163]">
-                Enter your credentials to access your digital styling salon.
-              </p>
-            </div>
-
-            {/* Form */}
-            <form onSubmit={handleSubmit} className="space-y-5">
-              
-              {/* Email */}
-              <div>
-                <label
-                  htmlFor="email"
-                  className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[#452C3A]"
-                >
-                  Email Address
-                </label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@example.com"
-                  className="h-12 w-full rounded-xl border border-[#DCCDBD] bg-white px-4 text-sm text-[#292526] placeholder:text-[#686163]/50 outline-none transition-all duration-200 focus:border-[#452C3A] focus:ring-3 focus:ring-[#C58D91]/25"
-                />
-              </div>
-
-              {/* Password */}
-              <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label
-                    htmlFor="password"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#452C3A]"
-                  >
-                    Password
-                  </label>
-                  <a
-                    href="#forgot"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Password reset concierge: Please reach out to concierge@outfitmuse.style");
-                    }}
-                    className="text-xs font-semibold text-[#84917C] hover:text-[#452C3A] transition"
-                  >
-                    Forgot password?
-                  </a>
+      {/* Main Split Editorial Hero & Sign-In */}
+      <main className="flex-1">
+        <section className="mx-auto max-w-7xl px-6 lg:px-12 py-10 lg:py-16">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            {/* Left: High-Fashion Editorial Hero */}
+            <div className="lg:col-span-7 space-y-8 animate-fade-in">
+              <div className="space-y-4">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#D98286]/35 bg-[#F2C5C7]/45 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#2D2626]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#D98286]" />
+                  <span>AI Personal Stylist</span>
                 </div>
 
-                <div className="relative">
-                  <input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="current-password"
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Enter your password"
-                    className="h-12 w-full rounded-xl border border-[#DCCDBD] bg-white px-4 pr-12 text-sm text-[#292526] placeholder:text-[#686163]/50 outline-none transition-all duration-200 focus:border-[#452C3A] focus:ring-3 focus:ring-[#C58D91]/25"
-                  />
+                <h1 className="font-serif-editorial text-4xl sm:text-5xl lg:text-[3.6rem] font-semibold leading-[1.06] tracking-tight text-[#2D2626]">
+                  Dress with quiet{" "}
+                  <span className="italic font-normal text-[#D98286]">intention</span>, every morning.
+                </h1>
+
+                <p className="max-w-lg text-sm leading-relaxed text-[#6E615F]">
+                  Digitize your closet, align with live weather, and unlock tailored capsule pairings curated to your silhouette.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => setShowPassword((s) => !s)}
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#686163] transition hover:text-[#452C3A]"
+                    onClick={onSwitch}
+                    className="btn-primary group inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs tracking-wide"
                   >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-[#84917C]" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
+                    <span>Begin Curating</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={scrollToSignIn}
+                    className="btn-secondary inline-flex items-center gap-2 rounded-full px-5 py-3 text-xs"
+                  >
+                    <span>Member Sign In</span>
                   </button>
                 </div>
               </div>
 
-              {/* Error Alert */}
-              {error && (
-                <div className="rounded-xl border border-[#C58D91] bg-[#F4E8E9] p-3 text-xs font-medium text-[#452C3A] animate-fade-in">
-                  {error}
+              {/* Interactive Editorial Collage Composition */}
+              <div className="relative grid grid-cols-12 gap-4 items-end">
+                <div className="col-span-7 relative overflow-hidden rounded-3xl border border-[#DADDE2] bg-[#F8EFDA] aspect-[4/5] shadow-[0_18px_40px_-22px_rgba(45,38,38,0.22)] group">
+                  <img
+                    src={lookPreviews[activeLook].image}
+                    alt={lookPreviews[activeLook].title}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/65 via-[#2D2626]/10 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[#F7F1E4]">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2C5C7]">
+                        {lookPreviews[activeLook].tag}
+                      </p>
+                      <p className="font-serif-editorial text-lg font-medium">
+                        {lookPreviews[activeLook].title}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#F7F1E4]/95 px-2.5 py-1 text-[10px] font-semibold text-[#2D2626] shadow-xs">
+                      {lookPreviews[activeLook].match}
+                    </span>
+                  </div>
                 </div>
-              )}
 
-              {/* Primary Submit Button */}
-              <button
-                type="submit"
-                disabled={loading}
-                className="group flex h-12 w-full items-center justify-center gap-2 rounded-full bg-[#452C3A] text-sm font-semibold tracking-wide text-[#F7F3EE] shadow-md transition-all duration-300 hover:bg-[#57384A] hover:shadow-lg disabled:opacity-60"
-              >
-                <span>{loading ? "Signing in..." : "Enter Your Dressing Room"}</span>
-                <ArrowRight className="h-4 w-4 text-[#C58D91] transition-transform duration-300 group-hover:translate-x-1" />
-              </button>
+                <div className="col-span-5 space-y-4">
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {lookPreviews.slice(1).map((look, idx) => {
+                      const targetIndex = idx + 1;
+                      const isActive = activeLook === targetIndex;
+                      return (
+                        <button
+                          key={look.tag}
+                          type="button"
+                          onClick={() => setActiveLook(isActive ? 0 : targetIndex)}
+                          className={`relative overflow-hidden rounded-2xl border aspect-[3/4] text-left transition-all duration-300 group ${
+                            isActive
+                              ? "border-[#D98286] ring-2 ring-[#F2C5C7] shadow-md"
+                              : "border-[#DADDE2] bg-white hover:border-[#F3ACA6]"
+                          }`}
+                          aria-label={`Preview ${look.title}`}
+                        >
+                          <img
+                            src={look.image}
+                            alt={look.title}
+                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/55 via-transparent to-transparent" />
+                          <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-semibold text-[#2D2626]">
+                            {look.tag}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
 
-            </form>
-
-            {/* Divider */}
-            <div className="flex items-center gap-4 py-1">
-              <span className="h-px flex-1 bg-[#DCCDBD]" />
-              <span className="text-[11px] font-bold uppercase tracking-widest text-[#686163]">
-                or continue with
-              </span>
-              <span className="h-px flex-1 bg-[#DCCDBD]" />
+                  {/* Live Context Micro-Card */}
+                  <div className="rounded-2xl border border-[#DADDE2] bg-white/95 p-4 shadow-[0_12px_28px_-18px_rgba(45,38,38,0.16)] backdrop-blur-md">
+                    <div className="flex items-center justify-between text-[11px] font-semibold text-[#6E615F]">
+                      <span className="flex items-center gap-1.5">
+                        <CloudSun className="h-3.5 w-3.5 text-[#D98286]" />
+                        Paris • 19°C
+                      </span>
+                      <span className="h-2 w-2 rounded-full bg-[#D98286]" />
+                    </div>
+                    <p className="mt-1.5 font-serif-editorial text-base font-semibold text-[#2D2626]">
+                      Trench &amp; Silk Harmony
+                    </p>
+                    <div className="mt-2.5 flex items-center gap-1.5">
+                      {["#F7F1E4", "#F8EFDA", "#F2C5C7", "#F3ACA6", "#D98286", "#DADDE2"].map(
+                        (hex) => (
+                          <span
+                            key={hex}
+                            className="h-3.5 w-3.5 rounded-full border border-[#DADDE2] transition-transform hover:scale-125"
+                            style={{ backgroundColor: hex }}
+                            title={hex}
+                          />
+                        )
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            {/* Social Buttons */}
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => alert("Google Single Sign-On enabled for enterprise & personal accounts.")}
-                className="flex h-11 items-center justify-center gap-2.5 rounded-full border border-[#DCCDBD] bg-white text-xs font-semibold text-[#292526] transition-all hover:border-[#C58D91] hover:bg-[#FAF6F2]"
-              >
-                <GoogleIcon />
-                <span>Google</span>
-              </button>
+            {/* Right: Sign In Atelier Card */}
+            <div id="signin-panel" className="lg:col-span-5 animate-slide-up">
+              <div className="rounded-3xl border border-[#DADDE2] bg-white p-7 sm:p-10 shadow-[0_24px_60px_-24px_rgba(45,38,38,0.16)]">
+                <div className="space-y-1.5 mb-7">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D98286]">
+                    Member Access
+                  </span>
+                  <h2 className="font-serif-editorial text-3xl font-semibold text-[#2D2626]">
+                    Welcome Back
+                  </h2>
+                  <p className="text-xs text-[#6E615F]">
+                    Sign in to enter your digital wardrobe.
+                  </p>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => alert("Apple ID Sign-In enabled for iOS & Web clients.")}
-                className="flex h-11 items-center justify-center gap-2.5 rounded-full border border-[#DCCDBD] bg-white text-xs font-semibold text-[#292526] transition-all hover:border-[#C58D91] hover:bg-[#FAF6F2]"
-              >
-                <AppleIcon />
-                <span>Apple</span>
-              </button>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  {/* Email */}
+                  <div>
+                    <label
+                      htmlFor="email"
+                      className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2D2626]"
+                    >
+                      Email
+                    </label>
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@example.com"
+                      className="input-luxury h-12 w-full rounded-xl px-4 text-sm"
+                    />
+                  </div>
+
+                  {/* Password */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label
+                        htmlFor="password"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2D2626]"
+                      >
+                        Password
+                      </label>
+                      <a
+                        href="#forgot"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          setNotice("Password assistance: contact concierge@outfitmuse.style");
+                        }}
+                        className="text-[11px] font-semibold text-[#D98286] transition hover:text-[#B25B60]"
+                      >
+                        Forgot?
+                      </a>
+                    </div>
+
+                    <div className="relative">
+                      <input
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        required
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Enter password"
+                        className="input-luxury h-12 w-full rounded-xl px-4 pr-12 text-sm"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((s) => !s)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6E615F] transition hover:text-[#D98286]"
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4 text-[#D98286]" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+
+                  {notice && (
+                    <div className="rounded-xl border border-[#DADDE2] bg-[#F8EFDA] p-3 text-xs font-medium text-[#2D2626] animate-fade-in">
+                      {notice}
+                    </div>
+                  )}
+
+                  {error && (
+                    <div className="rounded-xl border border-[#D98286] bg-[#F2C5C7]/45 p-3 text-xs font-medium text-[#2D2626] animate-fade-in">
+                      {error}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="btn-primary group mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-full text-xs uppercase tracking-[0.14em] disabled:opacity-60"
+                  >
+                    <span>{loading ? "Signing In..." : "Enter Dressing Room"}</span>
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  </button>
+                </form>
+
+                {/* Divider */}
+                <div className="my-6 flex items-center gap-4">
+                  <span className="h-px flex-1 bg-[#DADDE2]" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8A7C79]">
+                    or
+                  </span>
+                  <span className="h-px flex-1 bg-[#DADDE2]" />
+                </div>
+
+                {/* Social SSO */}
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNotice("Google Single Sign-On is configured for enterprise & personal accounts.")
+                    }
+                    className="btn-outline-ivory flex h-11 items-center justify-center gap-2 rounded-full text-xs"
+                  >
+                    <GoogleIcon />
+                    <span>Google</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNotice("Apple ID Sign-In is available for iOS & Web clients.")
+                    }
+                    className="btn-outline-ivory flex h-11 items-center justify-center gap-2 rounded-full text-xs"
+                  >
+                    <AppleIcon />
+                    <span>Apple</span>
+                  </button>
+                </div>
+
+                {/* Switch to Register */}
+                <p className="mt-6 text-center text-xs text-[#6E615F]">
+                  New here?{" "}
+                  <button
+                    type="button"
+                    onClick={onSwitch}
+                    className="font-semibold text-[#2D2626] underline decoration-[#D98286] underline-offset-4 transition hover:text-[#D98286]"
+                  >
+                    Create curated account
+                  </button>
+                </p>
+
+                {/* Admin Gateway */}
+                <div className="mt-5 pt-4 border-t border-[#DADDE2]/70 text-center">
+                  <button
+                    type="button"
+                    onClick={onAdminLogin}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6E615F] transition hover:text-[#D98286]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5 text-[#D98286]" />
+                    <span>Administrative Portal</span>
+                  </button>
+                </div>
+              </div>
             </div>
-
-            {/* Switch to Register */}
-            <p className="text-center text-xs text-[#686163]">
-              New to OutfitMuse?{" "}
-              <button
-                type="button"
-                onClick={onSwitch}
-                className="font-semibold text-[#452C3A] underline decoration-[#C58D91] underline-offset-4 hover:text-[#57384A]"
-              >
-                Create your curated account
-              </button>
-            </p>
-
-            {/* Admin Portal Gateway Link */}
-            <div className="pt-4 border-t border-[#E8E0D7] text-center">
-              <button
-                type="button"
-                onClick={onAdminLogin}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#84917C] hover:text-[#452C3A] transition"
-              >
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>OutfitMuse Administrative Portal</span>
-              </button>
-            </div>
-
           </div>
-        </div>
+        </section>
 
-      </div>
+        {/* Minimal Editorial Pillars */}
+        <section
+          id="atelier-pillars"
+          className="border-t border-[#DADDE2] bg-[#F8EFDA]/75 py-14 lg:py-18"
+        >
+          <RevealSection className="mx-auto max-w-7xl px-6 lg:px-12">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D98286]">
+                  Three Pillars
+                </span>
+                <h2 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#2D2626] mt-1">
+                  Your Wardrobe, Elevated
+                </h2>
+              </div>
+              <p className="text-xs text-[#6E615F] max-w-xs">
+                Built on real wardrobe inventory, climate signals, and your personal style profile.
+              </p>
+            </div>
 
-      {/* Footer */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {[
+                {
+                  icon: Shirt,
+                  tag: "01",
+                  title: "Digital Closet",
+                  line: "Visual catalog sorted by category, tone, and season.",
+                  accent: "bg-[#F2C5C7]/60 text-[#2D2626]",
+                },
+                {
+                  icon: Layers,
+                  tag: "02",
+                  title: "AI Outfit Synthesis",
+                  line: "Tailored combinations ranked for silhouette and fit.",
+                  accent: "bg-[#F8EFDA] text-[#D98286]",
+                },
+                {
+                  icon: CloudSun,
+                  tag: "03",
+                  title: "Climate Sync",
+                  line: "Real-time temperature, rain, and breeze adaptation.",
+                  accent: "bg-[#DADDE2]/70 text-[#2D2626]",
+                },
+              ].map((pillar) => {
+                const Icon = pillar.icon;
+                return (
+                  <div
+                    key={pillar.tag}
+                    className="editorial-card rounded-3xl p-7 flex flex-col justify-between gap-6"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className={`flex h-11 w-11 items-center justify-center rounded-2xl ${pillar.accent}`}>
+                        <Icon className="h-5 w-5" />
+                      </div>
+                      <span className="font-serif-display text-2xl italic text-[#D98286]">
+                        {pillar.tag}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="font-serif-editorial text-2xl font-semibold text-[#2D2626]">
+                        {pillar.title}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#6E615F]">
+                        {pillar.line}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </RevealSection>
+        </section>
+
+        {/* Editorial Lookbook Preview */}
+        <section id="editorial-lookbook" className="py-14 lg:py-18">
+          <RevealSection className="mx-auto max-w-7xl px-6 lg:px-12">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-3xl border border-[#DADDE2] bg-white p-6 sm:p-10 shadow-[0_20px_50px_-28px_rgba(45,38,38,0.18)]">
+              <div className="lg:col-span-5 space-y-5">
+                <span className="inline-flex items-center gap-2 rounded-full bg-[#F2C5C7]/55 px-3 py-1 text-[11px] font-semibold text-[#2D2626]">
+                  <Check className="h-3 w-3 text-[#D98286]" />
+                  Personalized Style Blueprint
+                </span>
+                <h2 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#2D2626] leading-tight">
+                  From closet pieces to runway-ready looks.
+                </h2>
+                <p className="text-xs leading-relaxed text-[#6E615F]">
+                  Complete a quick 10-step aesthetic profile, upload your garments, and receive weather-grounded daily pairings.
+                </p>
+                <div className="pt-2 flex flex-wrap gap-3">
+                  <button
+                    type="button"
+                    onClick={onSwitch}
+                    className="btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs"
+                  >
+                    <span>Create Account</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={scrollToSignIn}
+                    className="btn-outline-ivory rounded-full px-5 py-3 text-xs"
+                  >
+                    Sign In
+                  </button>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-2 gap-4">
+                <div className="overflow-hidden rounded-2xl border border-[#DADDE2] aspect-[4/5] group">
+                  <img
+                    src={CAPSULE_IMAGE}
+                    alt="Capsule Rack"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <div className="overflow-hidden rounded-2xl border border-[#DADDE2] aspect-[4/5] group">
+                  <img
+                    src={REGISTER_IMAGE}
+                    alt="Tailored Outerwear"
+                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+              </div>
+            </div>
+          </RevealSection>
+        </section>
+      </main>
+
       <Footer variant="minimal" />
-
     </div>
   );
 }

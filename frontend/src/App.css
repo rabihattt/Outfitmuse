@@ -1,77 +1,104 @@
-/* OutfitMuse Global Design System & Utility Styles */
+/* OutfitMuse Soft Pastel Editorial Design System Utilities */
 
 .btn-primary {
-  background-color: var(--color-deep-plum);
-  color: #F7F3EE;
+  background-color: #D98286;
+  color: #FFFFFF;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(69, 44, 58, 0.18);
+  letter-spacing: 0.025em;
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 10px 24px -10px rgba(217, 130, 134, 0.55);
 }
 
-.btn-primary:hover {
-  background-color: var(--color-plum-hover);
-  box-shadow: 0 6px 20px rgba(69, 44, 58, 0.26);
+.btn-primary:hover:not(:disabled) {
+  background-color: #C46B70;
+  box-shadow: 0 14px 28px -10px rgba(196, 107, 112, 0.65);
   transform: translateY(-1px);
 }
 
-.btn-primary:active {
-  transform: translateY(0);
+.btn-primary:active:not(:disabled) {
+  background-color: #B25B60;
+  transform: translateY(0) scale(0.99);
 }
 
 .btn-secondary {
-  background-color: #FFFFFF;
-  color: var(--color-deep-plum);
-  border: 1px solid var(--color-champagne);
+  background-color: #F3ACA6;
+  color: #2D2626;
+  border: 1px solid rgba(217, 130, 134, 0.35);
   font-weight: 600;
-  transition: all 0.25s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-secondary:hover {
-  background-color: var(--color-champagne-light);
-  border-color: var(--color-dusty-rose);
-  color: var(--color-deep-plum);
+.btn-secondary:hover:not(:disabled) {
+  background-color: #E99790;
+  border-color: #D98286;
+  color: #2D2626;
+  transform: translateY(-1px);
+}
+
+.btn-outline-ivory {
+  background-color: #FFFFFF;
+  color: #2D2626;
+  border: 1px solid #DADDE2;
+  font-weight: 600;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-outline-ivory:hover:not(:disabled) {
+  background-color: #F8EFDA;
+  border-color: #D98286;
+  color: #2D2626;
 }
 
 .btn-accent {
-  background-color: var(--color-dusty-rose);
+  background: linear-gradient(135deg, #D98286 0%, #F3ACA6 100%);
   color: #FFFFFF;
   font-weight: 600;
-  transition: all 0.25s ease;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.btn-accent:hover {
-  background-color: #B47C80;
-  box-shadow: 0 4px 16px rgba(197, 141, 145, 0.3);
+.btn-accent:hover:not(:disabled) {
+  filter: brightness(0.95);
+  box-shadow: 0 10px 24px -8px rgba(217, 130, 134, 0.55);
+  transform: translateY(-1px);
 }
 
 .input-luxury {
   background-color: #FFFFFF;
-  border: 1px solid var(--color-border-subtle);
-  color: var(--color-charcoal);
-  transition: all 0.2s ease;
+  border: 1px solid #DADDE2;
+  color: #2D2626;
+  transition: all 0.22s ease;
+}
+
+.input-luxury::placeholder {
+  color: #8A7C79;
 }
 
 .input-luxury:focus {
   outline: none;
-  border-color: var(--color-deep-plum);
-  box-shadow: 0 0 0 3px rgba(197, 141, 145, 0.2);
+  border-color: #D98286;
+  background-color: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(242, 197, 199, 0.55);
 }
 
-.badge-sage {
-  background-color: var(--color-sage-light);
-  color: var(--color-sage-green);
-  border: 1px solid rgba(132, 145, 124, 0.3);
+.badge-soft-pink {
+  background-color: #F2C5C7;
+  color: #2D2626;
+  border: 1px solid rgba(217, 130, 134, 0.35);
 }
 
-.badge-plum {
-  background-color: rgba(69, 44, 58, 0.08);
-  color: var(--color-deep-plum);
-  border: 1px solid rgba(69, 44, 58, 0.15);
+.badge-cream {
+  background-color: #F8EFDA;
+  color: #2D2626;
+  border: 1px solid #DADDE2;
 }
 
-.badge-rose {
-  background-color: var(--color-rose-light);
-  color: var(--color-deep-plum);
-  border: 1px solid rgba(197, 141, 145, 0.3);
+.badge-ivory {
+  background-color: #F7F1E4;
+  color: #4E4240;
+  border: 1px solid #DADDE2;
+}
+
+.badge-misty {
+  background-color: #DADDE2;
+  color: #2D2626;
 }

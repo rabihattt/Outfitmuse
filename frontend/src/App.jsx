@@ -10,6 +10,14 @@ import WardrobePreview from "./Wardrobe";
 import RecommendationsView from "./components/RecommendationsView";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import {
+  getCachedLocation,
+  setCachedLocation,
+  fetchCurrentWeather,
+  saveUserLocationToProfile,
+  getUserSavedLocationFromProfile,
+  detectBrowserLocation,
+} from "./services/weatherService";
 
 const API_URL = "http://localhost:5000/api";
 
@@ -38,6 +46,12 @@ const getStoredAdmin = () => {
 export default function App() {
   const [user, setUser] = useState(getStoredUser);
   const [admin, setAdmin] = useState(getStoredAdmin);
+
+  // Geo-Contextual Smart Styling State
+  const [currentLocation, setCurrentLocation] = useState(getCachedLocation);
+  const [weatherData, setWeatherData] = useState(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState("");
 
   const [page, setPage] = useState(() => {
     if (sessionStorage.getItem("adminToken")) {
@@ -86,6 +100,103 @@ export default function App() {
       checkProfileStatus();
     }
   }, []);
+
+  // Fetch Weather Data for Active Location
+  const loadWeather = async (loc = null) => {
+    const targetLoc = loc || currentLocation;
+    setWeatherLoading(true);
+    setWeatherError("");
+
+    try {
+      const data = await fetchCurrentWeather({
+        lat: targetLoc?.lat,
+        lon: targetLoc?.lon,
+        city: targetLoc?.name,
+      });
+      setWeatherData(data);
+      if (data.location) {
+        setCurrentLocation(data.location);
+        setCachedLocation(data.location);
+      }
+    } catch (err) {
+      console.warn("Weather load error, using resilient fallback context:", err.message);
+      setWeatherError(err.message || "Failed to load real-time weather");
+      // Provide resilient fallback context so recommendations never break
+      setWeatherData({
+        location: targetLoc,
+        weather: {
+          temperature: 20,
+          feelsLike: 20,
+          condition: "Mild & Luminous",
+          conditionCategory: "clear",
+          thermalCategory: "mild",
+          description: "Pleasant seasonal conditions",
+          icon: "sun",
+          humidity: 50,
+          windSpeed: 10,
+          rainProbability: 10,
+        },
+      });
+    } finally {
+      setWeatherLoading(false);
+    }
+  };
+
+  // Initialize Weather & User Preferred Location
+  useEffect(() => {
+    const initLocationAndWeather = async () => {
+      if (user) {
+        try {
+          const profileLoc = await getUserSavedLocationFromProfile();
+          if (profileLoc && profileLoc.name) {
+            setCurrentLocation(profileLoc);
+            setCachedLocation(profileLoc);
+            await loadWeather(profileLoc);
+            return;
+          }
+        } catch {
+          // Fall through to cached location
+        }
+      }
+      await loadWeather(currentLocation);
+    };
+
+    initLocationAndWeather();
+  }, [user]);
+
+  // Handle Location Selection
+  const handleSelectLocation = async (newLoc) => {
+    setCurrentLocation(newLoc);
+    setCachedLocation(newLoc);
+    if (user) {
+      saveUserLocationToProfile(newLoc);
+    }
+    await loadWeather(newLoc);
+  };
+
+  // Handle GPS Geolocation Detection
+  const handleDetectLocation = async () => {
+    setWeatherLoading(true);
+    setWeatherError("");
+    try {
+      const coords = await detectBrowserLocation();
+      const detectedLoc = {
+        name: "My Current Location",
+        lat: coords.lat,
+        lon: coords.lon,
+        isDetected: true,
+      };
+      setCurrentLocation(detectedLoc);
+      setCachedLocation(detectedLoc);
+      if (user) {
+        saveUserLocationToProfile(detectedLoc);
+      }
+      await loadWeather(detectedLoc);
+    } catch (err) {
+      setWeatherError(err.message);
+      setWeatherLoading(false);
+    }
+  };
 
   // User Logout
   const handleUserLogout = () => {
@@ -141,16 +252,20 @@ export default function App() {
   // Checking Profile Loading Screen
   if (page === "checkingProfile") {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F3EE] text-[#292526]">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#452C3A] text-xl font-bold text-[#F7F3EE] shadow-md animate-pulse">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-[#F7F1E4] text-[#2D2626] atelier-grid-bg px-6">
+        <div className="relative flex h-20 w-20 items-center justify-center rounded-full gradient-pastel-rose text-base font-semibold tracking-widest text-white shadow-[0_16px_36px_-12px_rgba(217,130,134,0.65)] animate-pulse">
           OM
+          <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full border-2 border-[#F7F1E4] bg-[#F2C5C7]" />
         </div>
-        <div className="mt-6 font-serif-editorial text-2xl font-bold text-[#452C3A]">
+        <div className="mt-6 font-serif-editorial text-2xl sm:text-3xl font-semibold tracking-[0.18em] text-[#2D2626]">
           OUTFITMUSE
         </div>
-        <p className="mt-2 text-xs font-semibold uppercase tracking-widest text-[#84917C]">
-          Harmonizing your digital salon...
+        <p className="mt-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#6E615F]">
+          Preparing your styling salon...
         </p>
+        <div className="mt-6 h-1.5 w-44 overflow-hidden rounded-full bg-[#DADDE2]/70">
+          <div className="h-full w-1/2 rounded-full gradient-pastel-rose animate-pulse" />
+        </div>
       </div>
     );
   }
@@ -158,53 +273,50 @@ export default function App() {
   // Admin Dashboard
   if (page === "adminDashboard" && admin) {
     return (
-      <AdminDashboard
-        admin={admin}
-        onLogout={handleAdminLogout}
-      />
+      <div key="adminDashboard" className="animate-page-enter">
+        <AdminDashboard admin={admin} onLogout={handleAdminLogout} />
+      </div>
     );
   }
 
   // Admin Login Page
   if (page === "adminLogin") {
     return (
-      <AdminLogin
-        onBack={() => setPage("login")}
-        onLogin={handleAdminLogin}
-      />
+      <div key="adminLogin" className="animate-page-enter">
+        <AdminLogin
+          onBack={() => setPage("login")}
+          onLogin={handleAdminLogin}
+        />
+      </div>
     );
   }
 
   // Registration Page
   if (page === "register") {
     return (
-      <Register
-        onSwitch={() => setPage("login")}
-      />
+      <div key="register" className="animate-page-enter">
+        <Register onSwitch={() => setPage("login")} />
+      </div>
     );
   }
 
   // User Login Page
   if (page === "login") {
     return (
-      <Login
-        onSwitch={() => setPage("register")}
-        onLogin={handleUserLogin}
-        onAdminLogin={() => setPage("adminLogin")}
-      />
+      <div key="login" className="animate-page-enter">
+        <Login
+          onSwitch={() => setPage("register")}
+          onLogin={handleUserLogin}
+          onAdminLogin={() => setPage("adminLogin")}
+        />
+      </div>
     );
-  }
-
-  // Initial Onboarding Style Profile (if not yet in dashboard flow)
-  if (page === "styleProfile" && user && !sessionStorage.getItem("completed_profile_once")) {
-    // Check if coming from within the app or onboarding
   }
 
   // Authenticated Member Pages (Wrapped in Consistent Navbar and Editorial Footer)
   if (user) {
     return (
-      <div className="min-h-screen flex flex-col justify-between bg-[#F7F3EE] text-[#292526] selection:bg-[#452C3A] selection:text-[#F7F3EE]">
-        
+      <div className="min-h-screen flex flex-col justify-between bg-[#F7F1E4] text-[#2D2626] atelier-grid-bg selection:bg-[#D98286] selection:text-white">
         {/* Consistent Reusable Navbar */}
         <Navbar
           activePage={page}
@@ -214,9 +326,11 @@ export default function App() {
           onAddClothes={() => navigateTo("wardrobe")}
         />
 
-        {/* Dynamic Page Container */}
-        <main className="mx-auto w-full max-w-7xl flex-1 px-6 lg:px-12 py-8 lg:py-12">
-          
+        {/* Dynamic Page Container with Smooth Page Transition */}
+        <main
+          key={page}
+          className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8 lg:px-12 py-8 lg:py-10 animate-page-enter"
+        >
           {page === "userDashboard" && (
             <Dashboard
               user={user}
@@ -225,6 +339,13 @@ export default function App() {
               onOpenRecommendations={() => navigateTo("recommendations")}
               onOpenStyleProfile={() => navigateTo("styleProfile")}
               onAddClothes={() => navigateTo("wardrobe")}
+              weatherData={weatherData}
+              weatherLoading={weatherLoading}
+              weatherError={weatherError}
+              currentLocation={currentLocation}
+              onRefreshWeather={() => loadWeather(currentLocation)}
+              onSelectLocation={handleSelectLocation}
+              onDetectLocation={handleDetectLocation}
             />
           )}
 
@@ -238,6 +359,10 @@ export default function App() {
             <RecommendationsView
               onOpenWardrobe={() => navigateTo("wardrobe")}
               onOpenStyleProfile={() => navigateTo("styleProfile")}
+              weatherData={weatherData}
+              currentLocation={currentLocation}
+              onRefreshWeather={() => loadWeather(currentLocation)}
+              onSelectLocation={handleSelectLocation}
             />
           )}
 
@@ -248,25 +373,22 @@ export default function App() {
               onBackToDashboard={() => navigateTo("userDashboard")}
             />
           )}
-
         </main>
 
-        {/* Consistent Reusable Luxury Footer */}
-        <Footer
-          onNavigate={navigateTo}
-          variant="full"
-        />
-
+        {/* Consistent Reusable Editorial Footer */}
+        <Footer onNavigate={navigateTo} variant="full" />
       </div>
     );
   }
 
   // Fallback
   return (
-    <Login
-      onSwitch={() => setPage("register")}
-      onLogin={handleUserLogin}
-      onAdminLogin={() => setPage("adminLogin")}
-    />
+    <div key="login-fallback" className="animate-page-enter">
+      <Login
+        onSwitch={() => setPage("register")}
+        onLogin={handleUserLogin}
+        onAdminLogin={() => setPage("adminLogin")}
+      />
+    </div>
   );
 }
