@@ -1,27 +1,29 @@
-import { Sparkles, Mail, MapPin, Instagram, Heart, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 
 export default function Footer({ onNavigate, variant = "full" }) {
   const currentYear = new Date().getFullYear();
 
   if (variant === "minimal") {
     return (
-      <footer className="w-full border-t border-[#E8E0D7] bg-[#F7F3EE] py-6 px-6 text-center text-xs text-[#686163]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
-          <div className="flex items-center gap-2">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#452C3A] text-[10px] font-bold text-[#F7F3EE]">
+      <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/80 py-6 px-6 text-xs text-[#6E615F]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
+          <div className="flex items-center gap-2.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full gradient-pastel-rose text-[10px] font-semibold text-white">
               OM
             </span>
-            <span className="font-serif-editorial text-base font-semibold tracking-wide text-[#452C3A]">
+            <span className="font-serif-editorial text-sm font-semibold tracking-[0.16em] text-[#2D2626]">
               OUTFITMUSE
             </span>
           </div>
-          <p>© {currentYear} OutfitMuse Inc. Modern Luxury Fashion Technology. All rights reserved.</p>
-          <div className="flex items-center gap-4 text-[#686163]">
-            <span className="hover:text-[#452C3A] cursor-pointer">Privacy</span>
-            <span>•</span>
-            <span className="hover:text-[#452C3A] cursor-pointer">Terms</span>
-            <span>•</span>
-            <span className="hover:text-[#452C3A] cursor-pointer">Security</span>
+          <p className="text-[11px] text-[#6E615F]">
+            © {currentYear} OutfitMuse. Curated Fashion Intelligence.
+          </p>
+          <div className="flex items-center gap-4 text-[11px] text-[#6E615F]">
+            <span>Paris</span>
+            <span className="text-[#D98286]">•</span>
+            <span>Milan</span>
+            <span className="text-[#D98286]">•</span>
+            <span>New York</span>
           </div>
         </div>
       </footer>
@@ -29,172 +31,93 @@ export default function Footer({ onNavigate, variant = "full" }) {
   }
 
   return (
-    <footer className="w-full border-t border-[#E8E0D7] bg-[#F5EFEB]/70 pt-16 pb-10 text-[#292526] transition-all">
+    <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/75 pt-14 pb-9 text-[#2D2626]">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
-        {/* Main Grid */}
-        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-5">
-          
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#452C3A] text-sm font-bold text-[#F7F3EE] shadow-sm">
+          <div className="md:col-span-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full gradient-pastel-rose text-xs font-semibold text-white shadow-xs">
                 OM
               </span>
-              <span className="font-serif-editorial text-2xl font-bold tracking-wider text-[#452C3A]">
+              <span className="font-serif-editorial text-2xl font-semibold tracking-[0.14em] text-[#2D2626]">
                 OUTFITMUSE
               </span>
             </div>
-            
-            <p className="max-w-sm text-sm leading-relaxed text-[#686163]">
-              Your AI-powered digital wardrobe and haute-couture styling sanctuary. 
-              Elevating daily dressing with intelligent harmony between personal aesthetics, 
-              weather conditions, and curated silhouette curation.
+
+            <p className="max-w-sm text-xs leading-relaxed text-[#6E615F]">
+              An editorial digital wardrobe and AI styling atelier aligning personal silhouettes with real-time climate.
             </p>
 
-            <div className="pt-2 flex items-center gap-3 text-xs text-[#84917C] font-medium">
-              <span className="inline-block h-2 w-2 rounded-full bg-[#84917C] animate-pulse"></span>
-              <span>Intelligent Style Engine Active</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#D98286]/35 bg-[#F2C5C7]/45 px-3.5 py-1 text-[11px] font-semibold text-[#2D2626]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#D98286] animate-pulse" />
+              <span>Style Engine Online</span>
             </div>
+          </div>
 
-            {/* Social Links */}
-            <div className="pt-4 flex items-center gap-3">
+          {/* Navigation */}
+          <div className="md:col-span-3 space-y-3">
+            <h4 className="font-serif-editorial text-base font-semibold text-[#2D2626]">
+              Atelier
+            </h4>
+            <ul className="space-y-2 text-xs text-[#6E615F]">
               {[
-                { name: "Instagram", icon: "IG", href: "#" },
-                { name: "Pinterest", icon: "PIN", href: "#" },
-                { name: "Vogue Runway", icon: "VG", href: "#" },
-                { name: "Threads", icon: "TH", href: "#" }
-              ].map((social) => (
-                <a
-                  key={social.name}
-                  href={social.href}
-                  title={social.name}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DCCDBD] bg-white text-[11px] font-semibold text-[#452C3A] transition hover:border-[#C58D91] hover:bg-[#F4E8E9] hover:text-[#452C3A]"
-                >
-                  {social.icon}
-                </a>
+                { label: "Dashboard", page: "userDashboard" },
+                { label: "Digital Wardrobe", page: "wardrobe" },
+                { label: "AI Styling", page: "recommendations" },
+                { label: "Style Profile", page: "styleProfile" },
+              ].map((link) => (
+                <li key={link.page}>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate && onNavigate(link.page)}
+                    className="group inline-flex items-center gap-1.5 transition hover:text-[#D98286]"
+                  >
+                    <span>{link.label}</span>
+                    <ArrowUpRight className="h-3 w-3 text-[#D98286] opacity-0 -translate-x-1 transition-all group-hover:opacity-100 group-hover:translate-x-0" />
+                  </button>
+                </li>
               ))}
-            </div>
-          </div>
-
-          {/* Quick Navigation */}
-          <div>
-            <h4 className="font-serif-editorial text-lg font-bold text-[#452C3A] mb-4">
-              Explore
-            </h4>
-            <ul className="space-y-2.5 text-sm text-[#686163]">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate && onNavigate("userDashboard")}
-                  className="hover:text-[#452C3A] hover:translate-x-1 transition flex items-center gap-1 text-left"
-                >
-                  <span>Dashboard</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-60" />
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate && onNavigate("wardrobe")}
-                  className="hover:text-[#452C3A] hover:translate-x-1 transition flex items-center gap-1 text-left"
-                >
-                  <span>Digital Wardrobe</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-60" />
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate && onNavigate("recommendations")}
-                  className="hover:text-[#452C3A] hover:translate-x-1 transition flex items-center gap-1 text-left"
-                >
-                  <span>AI Recommendations</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-60" />
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate && onNavigate("styleProfile")}
-                  className="hover:text-[#452C3A] hover:translate-x-1 transition flex items-center gap-1 text-left"
-                >
-                  <span>Style Questionnaire</span>
-                  <ArrowUpRight className="h-3 w-3 opacity-60" />
-                </button>
-              </li>
             </ul>
           </div>
 
-          {/* Platform Features */}
-          <div>
-            <h4 className="font-serif-editorial text-lg font-bold text-[#452C3A] mb-4">
-              Features
+          {/* Pillars */}
+          <div className="md:col-span-2 space-y-3">
+            <h4 className="font-serif-editorial text-base font-semibold text-[#2D2626]">
+              Craft
             </h4>
-            <ul className="space-y-2.5 text-sm text-[#686163]">
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C58D91]"></span>
-                <span>Virtual Closet Organiser</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#84917C]"></span>
-                <span>Weather-Adaptive Styling</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#DCCDBD]"></span>
-                <span>Silhouette & Fit Analysis</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#452C3A]"></span>
-                <span>Color Psychology Palette</span>
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#C58D91]"></span>
-                <span>Curated Capsule Outfits</span>
-              </li>
+            <ul className="space-y-2 text-xs text-[#6E615F]">
+              <li>Capsule Curation</li>
+              <li>Weather Harmony</li>
+              <li>Color Psychology</li>
+              <li>Fit Geometry</li>
             </ul>
           </div>
 
-          {/* About Us & Contact */}
-          <div>
-            <h4 className="font-serif-editorial text-lg font-bold text-[#452C3A] mb-4">
-              Atelier & Contact
+          {/* Concierge */}
+          <div className="md:col-span-2 space-y-3">
+            <h4 className="font-serif-editorial text-base font-semibold text-[#2D2626]">
+              Salon
             </h4>
-            <div className="space-y-3 text-sm text-[#686163]">
-              <p className="text-xs leading-relaxed text-[#686163]">
-                Born from the desire to make intentional, sustainable, and confidence-inspiring dressing effortless every single morning.
-              </p>
-              
-              <div className="flex items-start gap-2 pt-2 text-xs text-[#292526]">
-                <Mail className="h-4 w-4 shrink-0 text-[#C58D91] mt-0.5" />
-                <span>concierge@outfitmuse.style</span>
+            <div className="space-y-2.5 text-xs text-[#6E615F]">
+              <div className="flex items-center gap-2">
+                <Mail className="h-3.5 w-3.5 shrink-0 text-[#D98286]" />
+                <span className="truncate">concierge@outfitmuse.style</span>
               </div>
-
-              <div className="flex items-start gap-2 text-xs text-[#292526]">
-                <MapPin className="h-4 w-4 shrink-0 text-[#84917C] mt-0.5" />
-                <span>New York • Paris • Milan • Global</span>
+              <div className="flex items-center gap-2">
+                <MapPin className="h-3.5 w-3.5 shrink-0 text-[#F3ACA6]" />
+                <span>Paris • Milan • NYC</span>
               </div>
             </div>
           </div>
-
         </div>
 
-        {/* Bottom Banner */}
-        <div className="mt-14 pt-8 border-t border-[#E8E0D7] flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-[#686163]">
-          <div className="flex items-center gap-2">
-            <span>Designed with</span>
-            <Heart className="h-3.5 w-3.5 fill-[#C58D91] text-[#C58D91]" />
-            <span>for personal style clarity</span>
-          </div>
-
-          <p>© {currentYear} OutfitMuse Inc. Modern Luxury Fashion Technology. All rights reserved.</p>
-
-          <div className="flex items-center gap-6">
-            <a href="#privacy" className="hover:text-[#452C3A] transition">Privacy Manifesto</a>
-            <a href="#terms" className="hover:text-[#452C3A] transition">Terms of Service</a>
-            <a href="#cookies" className="hover:text-[#452C3A] transition">Ethics & Inclusivity</a>
-          </div>
+        <div className="mt-12 pt-6 border-t border-[#DADDE2] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#6E615F]">
+          <p>© {currentYear} OutfitMuse Inc. All rights reserved.</p>
+          <span className="font-serif-display italic text-sm text-[#D98286]">
+            Less clutter, intentional silhouette.
+          </span>
         </div>
-
       </div>
     </footer>
   );

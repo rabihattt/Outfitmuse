@@ -1,29 +1,32 @@
 import { useState, useEffect } from "react";
-import { 
-  Sparkles, 
-  Shirt, 
-  Layers, 
-  Compass, 
-  Plus, 
-  ArrowRight, 
-  Heart, 
-  CheckCircle2, 
-  SlidersHorizontal,
+import {
+  Sparkles,
+  Shirt,
+  Layers,
+  Plus,
+  ArrowRight,
+  CheckCircle2,
   TrendingUp,
-  Tag,
-  Palette
+  Palette,
 } from "lucide-react";
 import WeatherWidget from "./components/WeatherWidget";
+import FLATLAY_IMAGE from "./assets/editorial-flatlay.jpg";
 
 const API_URL = "http://localhost:5000/api";
 
-export default function Dashboard({ 
-  user, 
-  onLogout, 
-  onOpenWardrobe, 
+export default function Dashboard({
+  user,
+  onOpenWardrobe,
   onOpenRecommendations,
   onOpenStyleProfile,
-  onAddClothes
+  onAddClothes,
+  weatherData,
+  weatherLoading = false,
+  weatherError = "",
+  currentLocation = null,
+  onRefreshWeather,
+  onSelectLocation,
+  onDetectLocation,
 }) {
   const [wardrobeCount, setWardrobeCount] = useState(0);
   const [recentItems, setRecentItems] = useState([]);
@@ -38,9 +41,8 @@ export default function Dashboard({
       try {
         setLoading(true);
 
-        // Fetch Wardrobe items
         const wardrobeRes = await fetch(`${API_URL}/wardrobe`, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
         });
         const wardrobeData = await wardrobeRes.json();
         if (wardrobeRes.ok && wardrobeData.items) {
@@ -48,15 +50,13 @@ export default function Dashboard({
           setRecentItems(wardrobeData.items.slice(0, 4));
         }
 
-        // Fetch Style Profile
         const profileRes = await fetch(`${API_URL}/style-profile`, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${token}` },
         });
         const profileData = await profileRes.json();
         if (profileRes.ok && profileData.profile) {
           setProfile(profileData.profile);
         }
-
       } catch (err) {
         console.error("Dashboard data load error:", err);
       } finally {
@@ -75,360 +75,359 @@ export default function Dashboard({
   };
 
   const primaryStyle = profile?.preferredStyles?.[0] || "Contemporary Minimalist";
-  const bodyShape = profile?.bodyShape || "Personal Geometry";
+  const bodyShape = profile?.bodyShape || "Personal Fit";
+  const weather = weatherData?.weather || weatherData;
 
   return (
-    <div className="space-y-10 animate-fade-in">
-      
-      {/* Editorial Welcome Hero Banner */}
-      <div className="relative overflow-hidden rounded-3xl border border-[#DCCDBD] bg-gradient-to-r from-[#452C3A] via-[#523545] to-[#452C3A] p-8 lg:p-12 text-[#F7F3EE] shadow-sm">
-        
-        {/* Subtle Watermark Monogram */}
-        <div className="pointer-events-none absolute -right-8 -bottom-10 font-serif-editorial text-[160px] font-bold text-white/[0.04] select-none">
-          MUSE
-        </div>
+    <div className="space-y-8 animate-fade-in">
+      {/* Editorial Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-[#D6C8B9] bg-[#242323] text-[#F8F5F0] shadow-sm">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-8 p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-6">
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#E8DED3]">
+                  <Sparkles className="h-3 w-3 text-[#C5A46D]" />
+                  Daily Atelier
+                </span>
+                {weather && (
+                  <span className="rounded-full bg-[#A5AD98]/20 px-3 py-1 text-[11px] font-medium text-[#E8DED3]">
+                    {Math.round(weather.temperature)}°C • {weather.condition}
+                  </span>
+                )}
+              </div>
 
-        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
-          <div className="max-w-2xl space-y-4">
-            
-            <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#DCCDBD]/20 backdrop-blur-md px-3.5 py-1 text-xs font-semibold text-[#DCCDBD]">
-                <Sparkles className="h-3.5 w-3.5 text-[#C58D91]" />
-                Haute Styling Suite
-              </span>
-              <span className="rounded-full bg-[#84917C]/30 px-3 py-1 text-xs font-semibold text-[#84917C] text-emerald-200">
-                ● Live AI Concierge
-              </span>
+              <h1 className="font-serif-editorial text-3xl sm:text-5xl font-semibold tracking-tight text-[#F8F5F0] leading-[1.08]">
+                {getGreetingTime()}, {user?.name || "Curator"}.
+              </h1>
+
+              <p className="max-w-xl text-xs sm:text-sm leading-relaxed text-[#E8DED3]/85">
+                Today’s edit centers on{" "}
+                <span className="text-white font-medium underline decoration-[#C98F91] underline-offset-4">
+                  {primaryStyle}
+                </span>{" "}
+                proportions tuned to your closet and weather.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#E8DED3]/80">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#A5AD98]" />
+                  {bodyShape}
+                </span>
+                <span className="text-[#C5A46D]">•</span>
+                <span>{wardrobeCount} Pieces</span>
+                <span className="text-[#C5A46D]">•</span>
+                <span>{profile?.preferredOccasions?.[0] || "Everyday Chic"}</span>
+              </div>
             </div>
 
-            <h1 className="font-serif-editorial text-4xl sm:text-5xl font-bold tracking-tight text-[#F7F3EE] leading-tight">
-              {getGreetingTime()}, {user?.name || "Curator"}.
-            </h1>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={onOpenRecommendations}
+                className="group inline-flex items-center gap-2 rounded-full bg-[#F8F5F0] px-6 py-3 text-xs font-semibold text-[#242323] shadow-md transition-all hover:bg-[#E8DED3]"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#C98F91]" />
+                <span>Curate Today&apos;s Look</span>
+                <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+              </button>
 
-            <p className="text-sm leading-relaxed text-[#DCCDBD]/90 sm:text-base">
-              Your digital closet has been synchronized. Today’s aesthetic harmony focuses on{" "}
-              <span className="font-semibold text-white underline decoration-[#C58D91] underline-offset-4">
-                {primaryStyle}
-              </span>{" "}
-              silhouettes tailored to your personal geometry.
-            </p>
-
-            {/* Quick Badges Row */}
-            <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-[#DCCDBD]">
-              <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#84917C]" />
-                Profile: <strong className="text-white">{bodyShape}</strong>
-              </span>
-              <span>•</span>
-              <span>
-                Wardrobe: <strong className="text-white">{wardrobeCount} Pieces</strong>
-              </span>
-              <span>•</span>
-              <span>
-                Occasion Focus: <strong className="text-white">{profile?.preferredOccasions?.[0] || "Everyday Chic"}</strong>
-              </span>
+              <button
+                type="button"
+                onClick={onOpenWardrobe}
+                className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/8 px-5 py-3 text-xs font-semibold text-[#F8F5F0] backdrop-blur-md transition hover:bg-white/15"
+              >
+                <Shirt className="h-3.5 w-3.5 text-[#C5A46D]" />
+                <span>Wardrobe ({wardrobeCount})</span>
+              </button>
             </div>
-
           </div>
 
-          {/* Quick Action Button Group */}
-          <div className="flex flex-col sm:flex-row lg:flex-col gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenWardrobe}
-              className="flex items-center justify-center gap-2.5 rounded-full bg-[#F7F3EE] px-6 py-3.5 text-xs font-bold tracking-wide text-[#452C3A] shadow-md transition-all duration-300 hover:bg-[#FAF6F2] hover:shadow-lg"
-            >
-              <Shirt className="h-4 w-4 text-[#C58D91]" />
-              <span>Explore Wardrobe ({wardrobeCount})</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenRecommendations}
-              className="flex items-center justify-center gap-2.5 rounded-full border border-[#DCCDBD]/40 bg-white/10 backdrop-blur-md px-6 py-3.5 text-xs font-bold tracking-wide text-[#F7F3EE] transition-all hover:bg-white/20"
-            >
-              <Sparkles className="h-4 w-4 text-[#C58D91]" />
-              <span>Curate Today's Outfit</span>
-            </button>
+          {/* Right Editorial Visual */}
+          <div className="hidden lg:block lg:col-span-4 relative overflow-hidden">
+            <img
+              src={FLATLAY_IMAGE}
+              alt="Curated Styling Edit"
+              className="h-full w-full object-cover opacity-90 transition-transform duration-700 hover:scale-105"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#242323] via-[#242323]/20 to-transparent" />
           </div>
-
         </div>
+      </section>
 
-      </div>
-
-      {/* Snapshot Metrics Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        
-        {/* Metric 1 */}
-        <div 
+      {/* Metrics Row */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <button
+          type="button"
           onClick={onOpenWardrobe}
-          className="luxury-card cursor-pointer rounded-2xl p-6 group"
+          className="luxury-card text-left rounded-2xl p-5 sm:p-6 group stagger-1 animate-fade-in"
         >
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#686163]">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
               Closet Pieces
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F5EFEB] text-[#452C3A] transition-colors group-hover:bg-[#452C3A] group-hover:text-[#F7F3EE]">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F2ECE4] text-[#242323] transition-colors group-hover:bg-[#242323] group-hover:text-[#F8F5F0]">
               <Shirt className="h-4 w-4" />
             </div>
           </div>
-          <div className="font-serif-editorial text-4xl font-bold text-[#452C3A]">
-            {wardrobeCount}
+          <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
+            {loading ? "—" : wardrobeCount}
           </div>
-          <p className="mt-1 text-xs text-[#84917C] font-medium flex items-center gap-1">
-            <span>Catalogued & Cloud-Backed</span>
+          <p className="mt-1 text-[11px] font-medium text-[#6C765E]">
+            Catalogued pieces
           </p>
-        </div>
+        </button>
 
-        {/* Metric 2 */}
-        <div 
+        <button
+          type="button"
           onClick={onOpenRecommendations}
-          className="luxury-card cursor-pointer rounded-2xl p-6 group"
+          className="luxury-card text-left rounded-2xl p-5 sm:p-6 group stagger-2 animate-fade-in"
         >
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#686163]">
-              Outfit Permutations
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
+              Outfit Ideas
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F4E8E9] text-[#C58D91] transition-colors group-hover:bg-[#C58D91] group-hover:text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F6ECEC] text-[#C98F91] transition-colors group-hover:bg-[#C98F91] group-hover:text-white">
               <Layers className="h-4 w-4" />
             </div>
           </div>
-          <div className="font-serif-editorial text-4xl font-bold text-[#452C3A]">
+          <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
             {wardrobeCount > 0 ? wardrobeCount * 3 + 2 : "12"}
           </div>
-          <p className="mt-1 text-xs text-[#686163] font-medium">
-            AI-generated pairings ready
+          <p className="mt-1 text-[11px] font-medium text-[#6B6562]">
+            Pairings ready
           </p>
-        </div>
+        </button>
 
-        {/* Metric 3 */}
-        <div 
+        <button
+          type="button"
           onClick={onOpenStyleProfile}
-          className="luxury-card cursor-pointer rounded-2xl p-6 group"
+          className="luxury-card text-left rounded-2xl p-5 sm:p-6 group stagger-3 animate-fade-in"
         >
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#686163]">
-              Style Archetype
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
+              Aesthetic
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EDF1EC] text-[#84917C] transition-colors group-hover:bg-[#84917C] group-hover:text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#EFF2EC] text-[#6C765E] transition-colors group-hover:bg-[#6C765E] group-hover:text-white">
               <Palette className="h-4 w-4" />
             </div>
           </div>
-          <div className="font-serif-editorial text-2xl font-bold text-[#452C3A] truncate">
+          <div className="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#242323] truncate">
             {profile?.preferredStyles?.[0] || "Curated"}
           </div>
-          <p className="mt-1 text-xs text-[#84917C] font-medium">
-            Personal Profile Completed ✓
+          <p className="mt-2 text-[11px] font-medium text-[#6C765E]">
+            Profile active ✓
           </p>
-        </div>
+        </button>
 
-        {/* Metric 4 */}
-        <div 
+        <button
+          type="button"
           onClick={onOpenRecommendations}
-          className="luxury-card cursor-pointer rounded-2xl p-6 group"
+          className="luxury-card text-left rounded-2xl p-5 sm:p-6 group stagger-4 animate-fade-in"
         >
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#686163]">
-              Style Harmony Score
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
+              Harmony
             </span>
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FAF6F2] text-[#452C3A] transition-colors group-hover:bg-[#452C3A] group-hover:text-white">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F7F1E6] text-[#C5A46D] transition-colors group-hover:bg-[#C5A46D] group-hover:text-white">
               <TrendingUp className="h-4 w-4" />
             </div>
           </div>
-          <div className="font-serif-editorial text-4xl font-bold text-[#452C3A]">
+          <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
             97%
           </div>
-          <p className="mt-1 text-xs text-[#686163] font-medium">
-            Color & silhouette alignment
+          <p className="mt-1 text-[11px] font-medium text-[#6B6562]">
+            Climate &amp; color fit
           </p>
-        </div>
+        </button>
+      </section>
 
-      </div>
-
-      {/* Atmospheric Weather Styling Section */}
-      <WeatherWidget 
-        onExploreWeatherOutfits={(season) => {
-          onOpenWardrobe();
-        }}
+      {/* Atmospheric Weather Widget */}
+      <WeatherWidget
+        weatherData={weatherData}
+        loading={weatherLoading}
+        error={weatherError}
+        currentLocation={currentLocation}
+        onRefreshWeather={onRefreshWeather}
+        onSelectLocation={onSelectLocation}
+        onDetectLocation={onDetectLocation}
+        onExploreWeatherOutfits={onOpenRecommendations}
       />
 
-      {/* Two Column Section: AI Recommendation Showcase + Recent Additions */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        {/* Left 2 Cols: AI Outfit of the Day Feature */}
-        <div className="lg:col-span-2 rounded-3xl border border-[#DCCDBD] bg-white p-7 lg:p-8 shadow-xs">
+      {/* Two Column: Today's Edit + Quick Actions */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+        {/* Left 8 Cols: Recommended Preview */}
+        <div className="lg:col-span-8 rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-8 shadow-xs">
           <div className="flex items-center justify-between mb-6">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <span className="flex h-2 w-2 rounded-full bg-[#C58D91] animate-pulse"></span>
-                <span className="text-xs font-bold uppercase tracking-widest text-[#452C3A]">
-                  AI Daily Curation
-                </span>
-              </div>
-              <h3 className="font-serif-editorial text-2xl font-bold text-[#452C3A]">
-                Today's Recommended Silhouette
+            <div>
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#A77B85]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C98F91] animate-pulse" />
+                Daily Curation
+              </span>
+              <h3 className="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#242323] mt-0.5">
+                Today&apos;s Recommended Edit
               </h3>
             </div>
 
             <button
               type="button"
               onClick={onOpenRecommendations}
-              className="text-xs font-semibold text-[#452C3A] hover:text-[#C58D91] transition flex items-center gap-1.5"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[#E5DBD0] px-4 py-2 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F2ECE4]"
             >
-              <span>View All Outfits</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>All Outfits</span>
+              <ArrowRight className="h-3.5 w-3.5 text-[#C98F91] transition-transform group-hover:translate-x-0.5" />
             </button>
           </div>
 
-          {/* Featured Outfit Showcase Card */}
-          <div className="rounded-2xl border border-[#E8E0D7] bg-[#F7F3EE] p-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-4 border-b border-[#E8E0D7]">
+          <div className="rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#E5DBD0]">
               <div>
-                <span className="rounded-full bg-[#F4E8E9] px-3 py-1 text-xs font-bold text-[#452C3A]">
-                  {profile?.preferredOccasions?.[0] || "Elevated Casual"}
+                <span className="rounded-full bg-[#F6ECEC] px-3 py-1 text-[11px] font-semibold text-[#A77B85]">
+                  {weather
+                    ? `${Math.round(weather.temperature)}°C • ${weather.condition}`
+                    : profile?.preferredOccasions?.[0] || "Elevated Casual"}
                 </span>
-                <h4 className="font-serif-editorial text-xl font-bold text-[#292526] mt-2">
+                <h4 className="font-serif-editorial text-xl font-semibold text-[#242323] mt-2">
                   Harmonized Neutral Capsule
                 </h4>
               </div>
 
-              <div className="flex items-center gap-2 text-right">
-                <span className="text-xs text-[#686163]">Match Confidence</span>
-                <span className="rounded-lg bg-[#84917C] px-2.5 py-1 text-xs font-bold text-white">
-                  98%
-                </span>
+              <div className="inline-flex items-center gap-2 rounded-full bg-[#EFF2EC] px-3 py-1.5 text-xs font-semibold text-[#6C765E]">
+                <span>98% Match</span>
               </div>
             </div>
 
-            <p className="text-sm leading-relaxed text-[#686163] py-4">
-              A refined ensemble engineered for comfortable daytime elegance. Blends balanced vertical lines with breathable fabrics, respecting your preference for{" "}
-              <strong className="text-[#452C3A]">{profile?.preferredFits?.[0] || "Relaxed Fit"}</strong> garments.
+            <p className="text-xs sm:text-sm leading-relaxed text-[#6B6562] py-4">
+              Balanced vertical lines tailored to your{" "}
+              <strong className="text-[#242323]">
+                {profile?.preferredFits?.[0] || "Relaxed Fit"}
+              </strong>{" "}
+              preference and current forecast.
             </p>
 
-            {/* Visual Item Tiles Preview */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {/* Visual Garment Preview Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {recentItems.length > 0 ? (
                 recentItems.slice(0, 3).map((item) => (
                   <div
                     key={item._id}
-                    className="flex items-center gap-3 rounded-xl border border-[#DCCDBD] bg-white p-2.5 shadow-2xs"
+                    onClick={onOpenWardrobe}
+                    className="group cursor-pointer flex items-center gap-3 rounded-xl border border-[#E5DBD0] bg-white p-2.5 transition hover:border-[#C98F91] hover:shadow-xs"
                   >
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      className="h-12 w-12 rounded-lg object-cover"
-                    />
+                    <div className="h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-[#F2ECE4]">
+                      <img
+                        src={item.imageUrl}
+                        alt={item.name}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#292526] truncate">{item.name}</p>
-                      <p className="text-[10px] text-[#84917C]">{item.category}</p>
+                      <p className="text-xs font-semibold text-[#242323] truncate">
+                        {item.name}
+                      </p>
+                      <p className="text-[10px] font-medium text-[#6C765E]">
+                        {item.category}
+                      </p>
                     </div>
                   </div>
                 ))
               ) : (
                 <>
-                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#DCCDBD] bg-white p-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FAF6F2] text-xs font-bold text-[#452C3A]">
-                      TOP
-                    </span>
-                    <span className="text-xs text-[#686163]">Classic Ivory Blouse</span>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#DCCDBD] bg-white p-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FAF6F2] text-xs font-bold text-[#452C3A]">
-                      BTM
-                    </span>
-                    <span className="text-xs text-[#686163]">Tailored High Trousers</span>
-                  </div>
-                  <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#DCCDBD] bg-white p-3">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#FAF6F2] text-xs font-bold text-[#452C3A]">
-                      SHOE
-                    </span>
-                    <span className="text-xs text-[#686163]">Almond Leather Loafers</span>
-                  </div>
+                  {[
+                    { tag: "TOP", name: "Ivory Silk Blouse" },
+                    { tag: "BTM", name: "Tailored Trousers" },
+                    { tag: "SHOE", name: "Leather Loafers" },
+                  ].map((placeholder) => (
+                    <div
+                      key={placeholder.tag}
+                      className="flex items-center gap-3 rounded-xl border border-dashed border-[#D6C8B9] bg-white p-3"
+                    >
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F2ECE4] text-[10px] font-bold tracking-wider text-[#242323]">
+                        {placeholder.tag}
+                      </span>
+                      <span className="text-xs font-medium text-[#6B6562]">
+                        {placeholder.name}
+                      </span>
+                    </div>
+                  ))}
                 </>
               )}
             </div>
 
-            <div className="mt-5 flex items-center justify-between pt-4 border-t border-[#E8E0D7] text-xs">
-              <span className="text-[#84917C] font-semibold">
-                ✓ Silhouette & Color Tested
+            <div className="mt-5 flex items-center justify-between pt-4 border-t border-[#E5DBD0] text-xs">
+              <span className="font-medium text-[#6C765E]">
+                ✓ {weather ? `Tuned for ${Math.round(weather.temperature)}°C` : "Silhouette Tested"}
               </span>
               <button
                 type="button"
                 onClick={onOpenRecommendations}
-                className="font-bold text-[#452C3A] hover:text-[#C58D91] transition flex items-center gap-1"
+                className="font-semibold text-[#242323] transition hover:text-[#C98F91]"
               >
-                <span>Curate Full Ensemble</span>
-                <span>→</span>
+                Open Lookbook →
               </button>
             </div>
           </div>
         </div>
 
-        {/* Right 1 Col: Atelier Quick Shortcuts & Style Rules */}
-        <div className="space-y-6">
-          
-          {/* Quick Actions Card */}
-          <div className="rounded-3xl border border-[#DCCDBD] bg-white p-6 shadow-xs">
-            <h3 className="font-serif-editorial text-xl font-bold text-[#452C3A] mb-4">
-              Atelier Actions
+        {/* Right 4 Cols: Actions + Editorial Rule */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="rounded-3xl border border-[#E5DBD0] bg-white p-6 shadow-xs">
+            <h3 className="font-serif-editorial text-xl font-semibold text-[#242323] mb-4">
+              Quick Actions
             </h3>
 
             <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={onOpenWardrobe}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D7] bg-[#F7F3EE] p-3 text-xs font-semibold text-[#452C3A] transition hover:border-[#C58D91] hover:bg-[#F4E8E9]"
+                onClick={onAddClothes || onOpenWardrobe}
+                className="group flex w-full items-center justify-between rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8] px-4 py-3 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F6ECEC]/50"
               >
-                <div className="flex items-center gap-2.5">
-                  <Plus className="h-4 w-4 text-[#C58D91]" />
-                  <span>Upload Clothing to Closet</span>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 text-[#686163]" />
+                <span className="flex items-center gap-2.5">
+                  <Plus className="h-4 w-4 text-[#C98F91]" />
+                  <span>Add Garment</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#9A938E] transition-transform group-hover:translate-x-0.5" />
               </button>
 
               <button
                 type="button"
                 onClick={onOpenStyleProfile}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D7] bg-[#F7F3EE] p-3 text-xs font-semibold text-[#452C3A] transition hover:border-[#C58D91] hover:bg-[#F4E8E9]"
+                className="group flex w-full items-center justify-between rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8] px-4 py-3 text-xs font-semibold text-[#242323] transition hover:border-[#A5AD98] hover:bg-[#EFF2EC]/60"
               >
-                <div className="flex items-center gap-2.5">
-                  <Palette className="h-4 w-4 text-[#84917C]" />
-                  <span>Update Style Questionnaire</span>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 text-[#686163]" />
+                <span className="flex items-center gap-2.5">
+                  <Palette className="h-4 w-4 text-[#6C765E]" />
+                  <span>Edit Style Profile</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#9A938E] transition-transform group-hover:translate-x-0.5" />
               </button>
 
               <button
                 type="button"
                 onClick={onOpenRecommendations}
-                className="flex w-full items-center justify-between rounded-xl border border-[#E8E0D7] bg-[#F7F3EE] p-3 text-xs font-semibold text-[#452C3A] transition hover:border-[#C58D91] hover:bg-[#F4E8E9]"
+                className="group flex w-full items-center justify-between rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8] px-4 py-3 text-xs font-semibold text-[#242323] transition hover:border-[#C5A46D] hover:bg-[#F7F1E6]/60"
               >
-                <div className="flex items-center gap-2.5">
-                  <Sparkles className="h-4 w-4 text-[#C58D91]" />
-                  <span>View All AI Recommendations</span>
-                </div>
-                <ArrowRight className="h-3.5 w-3.5 text-[#686163]" />
+                <span className="flex items-center gap-2.5">
+                  <Sparkles className="h-4 w-4 text-[#C5A46D]" />
+                  <span>AI Outfit Studio</span>
+                </span>
+                <ArrowRight className="h-3.5 w-3.5 text-[#9A938E] transition-transform group-hover:translate-x-0.5" />
               </button>
             </div>
           </div>
 
-          {/* Editorial Capsule Wisdom Card */}
-          <div className="rounded-3xl border border-[#DCCDBD] bg-gradient-to-br from-[#FAF6F2] to-[#F5EFEB] p-6 shadow-xs">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-[#84917C]">
-              Editorial Note #14
+          <div className="rounded-3xl border border-[#E5DBD0] bg-gradient-to-br from-[#F2ECE4] to-[#F8F5F0] p-6">
+            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#A77B85]">
+              Style Principle
             </span>
-            <h4 className="font-serif-editorial text-lg font-bold text-[#452C3A] mt-1 mb-2">
-              The 3-Piece Proportion Rule
+            <h4 className="font-serif-editorial text-xl font-semibold text-[#242323] mt-1 mb-2">
+              The 3-Piece Rule
             </h4>
-            <p className="text-xs leading-relaxed text-[#686163]">
-              Every compelling outfit incorporates a foundation layer, a structural element (jacket, belt, or pleats), and a punctuation accent (statement shoes or textured bag).
+            <p className="text-xs leading-relaxed text-[#6B6562]">
+              Pair a clean foundation with one structural layer and a deliberate accessory for instant polish.
             </p>
           </div>
-
         </div>
-
-      </div>
-
+      </section>
     </div>
   );
 }

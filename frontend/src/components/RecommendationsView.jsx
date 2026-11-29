@@ -1,192 +1,338 @@
 import { useState, useEffect } from "react";
-import { Sparkles, Shirt, RefreshCw, Bookmark, Check, ArrowRight, Heart, SlidersHorizontal, Layers } from "lucide-react";
+import {
+  Sparkles,
+  Shirt,
+  RefreshCw,
+  Bookmark,
+  ThumbsUp,
+  ThumbsDown,
+  SlidersHorizontal,
+  Layers,
+  MapPin,
+  CloudSun,
+  Sun,
+  CloudRain,
+  CloudLightning,
+  Snowflake,
+  Wind,
+  Droplets,
+  Umbrella,
+  CloudFog,
+  Check,
+} from "lucide-react";
+import LocationModal from "./LocationModal";
 
 const API_URL = "http://localhost:5000/api";
 
-export default function RecommendationsView({ onOpenWardrobe, onOpenStyleProfile }) {
+const WeatherConditionIcon = ({ iconName, condition = "", className = "" }) => {
+  const cond = condition.toLowerCase();
+  if (cond.includes("thunder") || cond.includes("storm") || iconName === "cloud-lightning") {
+    return <CloudLightning className={className} />;
+  }
+  if (cond.includes("snow") || cond.includes("flurry") || cond.includes("ice") || iconName === "snowflake") {
+    return <Snowflake className={className} />;
+  }
+  if (cond.includes("rain") || cond.includes("drizzle") || cond.includes("shower") || iconName === "cloud-rain" || iconName === "cloud-drizzle") {
+    return <CloudRain className={className} />;
+  }
+  if (cond.includes("fog") || cond.includes("mist") || cond.includes("haze") || iconName === "cloud-fog") {
+    return <CloudFog className={className} />;
+  }
+  if (cond.includes("wind") || cond.includes("breeze") || iconName === "wind") {
+    return <Wind className={className} />;
+  }
+  if (cond.includes("cloud") || cond.includes("overcast") || iconName === "cloud" || iconName === "cloud-sun") {
+    return <CloudSun className={className} />;
+  }
+  return <Sun className={className} />;
+};
+
+export default function RecommendationsView({
+  onOpenWardrobe,
+  onOpenStyleProfile,
+  weatherData: initialWeatherData,
+  currentLocation: initialLocation,
+  onSelectLocation: parentSelectLocation,
+}) {
   const [wardrobe, setWardrobe] = useState([]);
   const [profile, setProfile] = useState(null);
+  const [capsules, setCapsules] = useState([]);
+  const [weather, setWeather] = useState(initialWeatherData?.weather || initialWeatherData || null);
+  const [location, setLocation] = useState(initialLocation || initialWeatherData?.location || { name: "Paris", country: "France" });
   const [loading, setLoading] = useState(true);
   const [curating, setCurating] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState("All");
   const [savedLooks, setSavedLooks] = useState({});
+  const [lookFeedback, setLookFeedback] = useState({});
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    const fetchData = async () => {
-      const token = sessionStorage.getItem("token");
-      if (!token) return;
-
-      try {
-        setLoading(true);
-
-        // Fetch Wardrobe
-        const wardrobeRes = await fetch(`${API_URL}/wardrobe`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const wardrobeData = await wardrobeRes.json();
-        if (wardrobeRes.ok) {
-          setWardrobe(wardrobeData.items || []);
-        }
-
-        // Fetch Style Profile
-        const profileRes = await fetch(`${API_URL}/style-profile`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        const profileData = await profileRes.json();
-        if (profileRes.ok) {
-          setProfile(profileData.profile || null);
-        }
-
-      } catch (err) {
-        console.error("Error loading recommendations data:", err);
-      } finally {
-        setLoading(false);
+    if (initialWeatherData) {
+      setWeather(initialWeatherData.weather || initialWeatherData);
+      if (initialWeatherData.location) {
+        setLocation(initialWeatherData.location);
       }
-    };
+    }
+  }, [initialWeatherData]);
 
-    fetchData();
-  }, []);
+  useEffect(() => {
+    if (initialLocation) {
+      setLocation(initialLocation);
+    }
+  }, [initialLocation]);
 
-  const handleRefreshLooks = () => {
-    setCurating(true);
-    setTimeout(() => {
-      setCurating(false);
-    }, 600);
+  const fetchRecommendations = async (customLoc = null) => {
+    const token = sessionStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      setLoading(true);
+
+      const activeLoc = customLoc || location;
+      const params = new URLSearchParams();
+      if (activeLoc?.lat !== undefined && activeLoc?.lon !== undefined) {
+        params.append("lat", activeLoc.lat);
+        params.append("lon", activeLoc.lon);
+      } else if (activeLoc?.name) {
+        params.append("city", activeLoc.name);
+      }
+      if (selectedOccasion) {
+        params.append("occasion", selectedOccasion);
+      }
+
+      const recRes = await fetch(`${API_URL}/recommendations?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (recRes.ok) {
+        const recData = await recRes.json();
+        if (recData.capsules) {
+          setCapsules(recData.capsules);
+        }
+        if (recData.weather) {
+          setWeather(recData.weather);
+          if (recData.weather.location) {
+            setLocation(recData.weather.location);
+          }
+        }
+      } else {
+        await fallbackDirectFetch(token);
+      }
+
+      const wardrobeRes = await fetch(`${API_URL}/wardrobe`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (wardrobeRes.ok) {
+        const wData = await wardrobeRes.json();
+        setWardrobe(wData.items || []);
+      }
+
+      const profileRes = await fetch(`${API_URL}/style-profile`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (profileRes.ok) {
+        const pData = await profileRes.json();
+        setProfile(pData.profile || null);
+      }
+    } catch (err) {
+      console.warn("Backend recommendations API fetch failed, executing client synthesis:", err);
+      const token = sessionStorage.getItem("token");
+      if (token) {
+        await fallbackDirectFetch(token);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const toggleSaveLook = (id) => {
-    setSavedLooks(prev => ({
-      ...prev,
-      [id]: !prev[id]
-    }));
+  const fallbackDirectFetch = async (token) => {
+    try {
+      const [wRes, pRes] = await Promise.all([
+        fetch(`${API_URL}/wardrobe`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_URL}/style-profile`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const wData = wRes.ok ? await wRes.json() : { items: [] };
+      const pData = pRes.ok ? await pRes.json() : { profile: null };
+
+      setWardrobe(wData.items || []);
+      setProfile(pData.profile || null);
+      generateClientCapsules(wData.items || [], pData.profile, weather);
+    } catch (e) {
+      console.error("Fallback synthesis error:", e);
+    }
   };
 
-  // Group wardrobe items
-  const tops = wardrobe.filter(i => i.category === "Tops");
-  const bottoms = wardrobe.filter(i => i.category === "Bottoms");
-  const dresses = wardrobe.filter(i => i.category === "Dresses");
-  const outerwear = wardrobe.filter(i => i.category === "Outerwear");
-  const shoes = wardrobe.filter(i => i.category === "Shoes");
-  const accessories = wardrobe.filter(i => i.category === "Accessories" || i.category === "Bags");
+  const generateClientCapsules = (items, userProfile, weatherContext) => {
+    const tops = items.filter((i) => i.category === "Tops");
+    const bottoms = items.filter((i) => i.category === "Bottoms");
+    const dresses = items.filter((i) => i.category === "Dresses");
+    const outerwear = items.filter((i) => i.category === "Outerwear");
+    const shoes = items.filter((i) => i.category === "Shoes");
 
-  // Synthesize recommendation capsules
-  const generateCapsules = () => {
-    const capsules = [];
+    const temp = weatherContext ? Math.round(weatherContext.temperature) : 21;
+    const cond = weatherContext?.condition || "Clear";
+    const isRain =
+      weatherContext?.conditionCategory === "rainy" ||
+      (weatherContext?.condition || "").toLowerCase().includes("rain");
 
-    // Capsule 1: Top + Bottom combo
+    const clientCapsules = [];
+
     if (tops.length > 0 && bottoms.length > 0) {
-      capsules.push({
-        id: "cap-1",
-        title: "The Editorial Minimalist Look",
-        occasion: "Casual",
-        matchScore: 98,
-        description: "Balanced proportions celebrating effortless elegance. Clean color synchronization and breathable movement.",
-        stylingNotes: "French tuck the top to accentuate waistline structure. Complement with neutral leather footwear.",
-        items: [
-          tops[0],
-          bottoms[0],
-          ...(outerwear.length > 0 ? [outerwear[0]] : []),
-          ...(shoes.length > 0 ? [shoes[0]] : [])
-        ]
+      const top = tops[0];
+      const btm = bottoms[0];
+      const ow = (temp < 18 || isRain) && outerwear.length > 0 ? outerwear[0] : null;
+      const sh = shoes.length > 0 ? shoes[0] : null;
+
+      const capsuleItems = [top, btm, ...(ow ? [ow] : []), ...(sh ? [sh] : [])];
+      let weatherExplanation = `Balanced for ${temp}°C ${cond.toLowerCase()} in ${location?.name || "your city"}.`;
+      if (isRain) {
+        weatherExplanation = `Curated for rainy weather (${temp}°C) with protective layering.`;
+      } else if (temp >= 26) {
+        weatherExplanation = `Lightweight silhouette optimized for ${temp}°C breathability.`;
+      } else if (temp <= 16) {
+        weatherExplanation = `Layered warmth calibrated for cool ${temp}°C air.`;
+      }
+
+      clientCapsules.push({
+        id: "cap-client-1",
+        title: isRain
+          ? "Weather-Shielded Urban Silhouette"
+          : temp >= 26
+          ? "Breathable High-Summer Pairing"
+          : "The Editorial Minimalist Look",
+        occasion: top.occasion || "Casual",
+        matchScore: 97,
+        weatherSuitability: `${temp}°C ${cond}`,
+        weatherBadges: isRain
+          ? ["Rain Appropriate", "Moisture Shield"]
+          : temp >= 26
+          ? ["Breathable", "Lightweight"]
+          : ["Thermal Layering", "Brisk Ready"],
+        weatherExplanation,
+        description: `Clean proportions engineered for ${temp}°C comfort.`,
+        stylingNotes: ow
+          ? "Drape the outer layer loosely over your shoulders."
+          : "French tuck the top to define the waistline.",
+        items: capsuleItems,
       });
     }
 
-    // Capsule 2: Alternate styling or Dress
     if (dresses.length > 0) {
-      capsules.push({
-        id: "cap-2",
+      const dr = dresses[0];
+      const ow = outerwear.length > 0 ? outerwear[0] : null;
+      clientCapsules.push({
+        id: "cap-client-2",
         title: "Monochrome Haute Elegance",
         occasion: "Office",
         matchScore: 95,
-        description: "Sophisticated single-silhouette flow. Structured styling suited for professional presentations or gallery strolls.",
-        stylingNotes: "Layer a tailored blazer or lightweight cardigan over the shoulders for quiet-luxury presence.",
-        items: [
-          dresses[0],
-          ...(outerwear.length > 1 ? [outerwear[1]] : outerwear.length > 0 ? [outerwear[0]] : []),
-          ...(accessories.length > 0 ? [accessories[0]] : [])
-        ]
+        weatherSuitability: `${temp}°C Ready`,
+        weatherBadges: ["Single Silhouette", "Fluid Drape"],
+        weatherExplanation: `Selected for ${temp}°C conditions with fluid daytime poise.`,
+        description: "Single-silhouette flow suited for work or gallery evenings.",
+        stylingNotes: "Pair with a structured blazer over the shoulders.",
+        items: [dr, ...(ow ? [ow] : [])],
       });
     } else if (tops.length > 1 && bottoms.length > 0) {
-      capsules.push({
-        id: "cap-2",
+      clientCapsules.push({
+        id: "cap-client-2",
         title: "Urban Contemporary Silhouette",
         occasion: "Office",
         matchScore: 93,
-        description: "Modern, confident styling optimized for day-to-evening versatility with tailored visual poise.",
-        stylingNotes: "Roll up cuffs slightly to display delicate wrist accessories. Keep footwear understated.",
-        items: [
-          tops[1],
-          bottoms[bottoms.length > 1 ? 1 : 0],
-          ...(outerwear.length > 0 ? [outerwear[0]] : [])
-        ]
+        weatherSuitability: `${temp}°C Ready`,
+        weatherBadges: ["Day-to-Evening", "Versatile"],
+        weatherExplanation: `Structured for ${temp}°C ambient conditions.`,
+        description: "Modern proportions built for day-to-evening transition.",
+        stylingNotes: "Roll cuffs slightly and keep footwear understated.",
+        items: [tops[1], bottoms[bottoms.length > 1 ? 1 : 0]],
       });
     }
 
-    // Capsule 3: Weekend / Casual
-    if (tops.length > 0 && bottoms.length > 1) {
-      capsules.push({
-        id: "cap-3",
-        title: "Off-Duty Luxe Weekend",
-        occasion: "Weekend",
-        matchScore: 91,
-        description: "Relaxed comfort without sacrificing refined aesthetic polish. Grounded in your preferred silhouette.",
-        stylingNotes: "Pair with unstructured tote and slip-on loafers for effortless Parisian chic aura.",
-        items: [
-          tops[tops.length - 1],
-          bottoms[1],
-          ...(accessories.length > 0 ? [accessories[accessories.length - 1]] : [])
-        ]
-      });
-    }
-
-    // Default sample capsules if wardrobe has few items
-    if (capsules.length === 0) {
-      capsules.push(
+    if (clientCapsules.length === 0) {
+      clientCapsules.push(
         {
           id: "preview-1",
           title: "Quiet Luxury Linen & Tailored Trousers",
           occasion: "Casual",
           matchScore: 96,
           isPreview: true,
-          description: "A signature pairing of relaxed proportions in neutral ivory and warm champagne.",
-          stylingNotes: "Designed for effortless daytime sophistication and fluid movement.",
-          palette: ["#F7F3EE", "#DCCDBD", "#452C3A"],
+          weatherSuitability: `${temp}°C ${cond}`,
+          weatherBadges: ["Breathable", "Lightweight"],
+          weatherExplanation: `Lightweight combination suited to ${temp}°C in ${location?.name || "your city"}.`,
+          description: "Relaxed proportions in warm ivory and soft beige.",
+          stylingNotes: "Effortless daytime poise with clean neutral lines.",
           itemsPlaceholder: [
             { name: "Cream Cashmere Top", category: "Tops", color: "Cream" },
-            { name: "Wide-Leg Pleated Trousers", category: "Bottoms", color: "Champagne" }
-          ]
+            { name: "Wide-Leg Trousers", category: "Bottoms", color: "Beige" },
+          ],
         },
         {
           id: "preview-2",
-          title: "Architectural Trench & Clean Foundation",
+          title: "Architectural Trench & Clean Base",
           occasion: "Office",
           matchScore: 94,
           isPreview: true,
-          description: "Elevated layering structured for professional presence and weather versatility.",
-          stylingNotes: "Button middle only to create an elegant vertical silhouette line.",
-          palette: ["#452C3A", "#84917C", "#292526"],
+          weatherSuitability: `${temp}°C Layering`,
+          weatherBadges: ["Layered", "Versatile"],
+          weatherExplanation: isRain
+            ? `Rain-ready layering calibrated for ${temp}°C.`
+            : `Transitional layering suited to ${temp}°C.`,
+          description: "Elevated outerwear structured for weather shifts.",
+          stylingNotes: "Fasten middle button to elongate the vertical line.",
           itemsPlaceholder: [
-            { name: "Double-Breasted Trench", category: "Outerwear", color: "Plum" },
-            { name: "High-Rise Tailored Pant", category: "Bottoms", color: "Charcoal" }
-          ]
+            { name: "Double-Breasted Trench", category: "Outerwear", color: "Mauve" },
+            { name: "Tailored Pant", category: "Bottoms", color: "Charcoal" },
+          ],
         }
       );
     }
 
-    return capsules;
+    setCapsules(clientCapsules);
   };
 
-  const capsules = generateCapsules();
-  const filteredCapsules = selectedOccasion === "All"
-    ? capsules
-    : capsules.filter(c => c.occasion.toLowerCase() === selectedOccasion.toLowerCase());
+  useEffect(() => {
+    fetchRecommendations();
+  }, [selectedOccasion]);
+
+  const handleRefreshLooks = () => {
+    setCurating(true);
+    fetchRecommendations().finally(() => {
+      setTimeout(() => setCurating(false), 500);
+    });
+  };
+
+  const handleLocationPicked = (newLoc) => {
+    setLocation(newLoc);
+    if (parentSelectLocation) {
+      parentSelectLocation(newLoc);
+    }
+    fetchRecommendations(newLoc);
+  };
+
+  const toggleSaveLook = (id) => {
+    setSavedLooks((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  };
+
+  const setFeedback = (id, vote) => {
+    setLookFeedback((prev) => ({
+      ...prev,
+      [id]: prev[id] === vote ? null : vote,
+    }));
+  };
+
+  const filteredCapsules =
+    selectedOccasion === "All"
+      ? capsules
+      : capsules.filter((c) => c.occasion?.toLowerCase() === selectedOccasion.toLowerCase());
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#DCCDBD] border-t-[#452C3A]" />
-        <p className="mt-4 font-serif-editorial text-lg text-[#452C3A]">
-          Synthesizing your personal styling recommendations...
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#E8DED3] border-t-[#242323]" />
+        <p className="mt-4 font-serif-editorial text-xl text-[#242323]">
+          Curating weather-matched outfits...
         </p>
       </div>
     );
@@ -194,56 +340,123 @@ export default function RecommendationsView({ onOpenWardrobe, onOpenStyleProfile
 
   return (
     <div className="space-y-8 animate-fade-in">
-      
-      {/* Top Header Card */}
-      <div className="rounded-3xl border border-[#DCCDBD] bg-white p-8 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full bg-[#F4E8E9] px-3.5 py-1 text-xs font-bold text-[#452C3A]">
-              <Sparkles className="h-3.5 w-3.5 text-[#C58D91]" />
-              <span>AI Curation Engine</span>
+      {/* Compact Atmospheric Context Strip */}
+      <section className="rounded-3xl border border-[#E5DBD0] bg-white p-5 sm:p-6 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F6ECEC] text-[#C98F91]">
+              <WeatherConditionIcon
+                iconName={weather?.icon}
+                condition={weather?.condition}
+                className="h-7 w-7"
+              />
             </div>
-            <h2 className="font-serif-editorial text-3xl font-bold tracking-tight text-[#452C3A] sm:text-4xl">
-              Curated Outfit Combinations
-            </h2>
-            <p className="max-w-2xl text-sm text-[#686163]">
-              Intelligent pairings tailored to your body geometry, preferred aesthetics (
-              <span className="font-semibold text-[#452C3A]">
-                {profile?.preferredStyles?.join(", ") || "Minimalist, Chic"}
-              </span>
-              ), and current wardrobe inventory.
-            </p>
+
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#242323]">
+                  <MapPin className="h-3.5 w-3.5 text-[#C98F91]" />
+                  {location?.displayName || location?.name || "Paris"}
+                </span>
+                <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#6C765E]">
+                  {weather?.condition || "Live"}
+                </span>
+              </div>
+
+              <div className="flex items-baseline gap-2.5 mt-1">
+                <span className="font-serif-editorial text-3xl font-semibold text-[#242323]">
+                  {weather ? `${Math.round(weather.temperature)}°C` : "21°C"}
+                </span>
+                <span className="text-xs text-[#6B6562]">
+                  Feels {weather ? `${Math.round(weather.feelsLike ?? weather.temperature)}°C` : "21°C"}
+                </span>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-3 rounded-full border border-[#E5DBD0] bg-[#FDFBF8] px-4 py-2 text-xs text-[#6B6562]">
+              <span className="inline-flex items-center gap-1">
+                <Droplets className="h-3.5 w-3.5 text-[#A5AD98]" />
+                <strong className="text-[#242323]">{weather?.humidity ?? 55}%</strong>
+              </span>
+              <span className="text-[#D6C8B9]">•</span>
+              <span className="inline-flex items-center gap-1">
+                <Wind className="h-3.5 w-3.5 text-[#A5AD98]" />
+                <strong className="text-[#242323]">{weather?.windSpeed ?? 12} km/h</strong>
+              </span>
+              <span className="text-[#D6C8B9]">•</span>
+              <span className="inline-flex items-center gap-1">
+                <Umbrella className="h-3.5 w-3.5 text-[#A5AD98]" />
+                <strong className="text-[#242323]">{weather?.rainProbability ?? 10}%</strong>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#D6C8B9] bg-white px-4 py-2 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F2ECE4]"
+            >
+              <MapPin className="h-3.5 w-3.5 text-[#C98F91]" />
+              <span>Change City</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {/* AI Styling Header & Occasion Filter */}
+      <section className="rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-8 shadow-xs">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A77B85]">
+              <Sparkles className="h-3.5 w-3.5 text-[#C5A46D]" />
+              AI Outfit Studio
+            </span>
+            <h2 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
+              Curated Outfit Pairings
+            </h2>
+            <p className="text-xs text-[#6B6562]">
+              Ranked for{" "}
+              <strong className="text-[#242323]">
+                {location?.displayName || location?.name || "your city"}
+              </strong>{" "}
+              at{" "}
+              <strong className="text-[#242323]">
+                {weather ? `${Math.round(weather.temperature)}°C` : "ambient climate"}
+              </strong>
+              .
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               onClick={handleRefreshLooks}
               disabled={curating}
-              className="flex items-center gap-2 rounded-full border border-[#DCCDBD] bg-white px-5 py-2.5 text-xs font-semibold text-[#452C3A] transition hover:border-[#C58D91] hover:bg-[#F5EFEB] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-full border border-[#D6C8B9] bg-[#FDFBF8] px-5 py-2.5 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F2ECE4] disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#C58D91] ${curating ? "animate-spin" : ""}`} />
-              <span>{curating ? "Harmonizing..." : "Recalibrate Combinations"}</span>
+              <RefreshCw className={`h-3.5 w-3.5 text-[#C98F91] ${curating ? "animate-spin" : ""}`} />
+              <span>{curating ? "Refreshing..." : "Refresh Looks"}</span>
             </button>
 
             {onOpenWardrobe && (
               <button
                 type="button"
                 onClick={onOpenWardrobe}
-                className="flex items-center gap-2 rounded-full bg-[#452C3A] px-5 py-2.5 text-xs font-semibold text-[#F7F3EE] transition hover:bg-[#57384A]"
+                className="inline-flex items-center gap-2 rounded-full bg-[#242323] px-5 py-2.5 text-xs font-semibold text-[#F8F5F0] transition hover:bg-[#3A3737]"
               >
-                <Shirt className="h-3.5 w-3.5 text-[#C58D91]" />
-                <span>My Wardrobe ({wardrobe.length})</span>
+                <Shirt className="h-3.5 w-3.5 text-[#C5A46D]" />
+                <span>Closet ({wardrobe.length})</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Occasion Filter Bar */}
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#E8E0D7] pt-5">
-          <div className="flex items-center gap-2">
-            <SlidersHorizontal className="h-4 w-4 text-[#84917C]" />
-            <span className="text-xs font-semibold text-[#452C3A]">Filter by Occasion:</span>
+        {/* Occasion Pills */}
+        <div className="mt-7 pt-5 border-t border-[#E5DBD0] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#242323]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#6C765E]" />
+            <span>Occasion</span>
           </div>
 
           <div className="flex flex-wrap gap-1.5">
@@ -252,10 +465,10 @@ export default function RecommendationsView({ onOpenWardrobe, onOpenStyleProfile
                 key={occ}
                 type="button"
                 onClick={() => setSelectedOccasion(occ)}
-                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
                   selectedOccasion === occ
-                    ? "bg-[#452C3A] text-white shadow-xs"
-                    : "border border-[#E8E0D7] bg-white text-[#686163] hover:border-[#DCCDBD] hover:text-[#452C3A]"
+                    ? "bg-[#242323] text-[#F8F5F0] shadow-xs"
+                    : "border border-[#E5DBD0] bg-[#FDFBF8] text-[#6B6562] hover:border-[#C98F91] hover:text-[#242323]"
                 }`}
               >
                 {occ}
@@ -263,159 +476,248 @@ export default function RecommendationsView({ onOpenWardrobe, onOpenStyleProfile
             ))}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Grid of Recommendation Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      {/* Outfit Cards Grid */}
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-7">
         {filteredCapsules.map((capsule) => {
           const isSaved = !!savedLooks[capsule.id];
+          const vote = lookFeedback[capsule.id] || null;
 
           return (
-            <div
+            <article
               key={capsule.id}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-[#DCCDBD] bg-white p-6 shadow-xs transition-all duration-300 hover:border-[#C58D91] hover:shadow-md"
+              className={`editorial-card flex flex-col justify-between rounded-3xl p-6 sm:p-7 ${
+                vote === "disliked" ? "opacity-75" : ""
+              }`}
             >
-              {/* Header inside card */}
               <div>
-                <div className="flex items-start justify-between gap-4 mb-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-[#F4E8E9] px-2.5 py-0.5 text-[11px] font-bold text-[#452C3A]">
+                {/* Top Badges & Compatibility */}
+                <div className="flex items-start justify-between gap-4 mb-4">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="rounded-full bg-[#F6ECEC] px-2.5 py-0.5 text-[11px] font-semibold text-[#A77B85]">
                         {capsule.occasion}
                       </span>
-                      <span className="rounded-full bg-[#EDF1EC] px-2.5 py-0.5 text-[11px] font-bold text-[#84917C]">
+                      <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#6C765E]">
                         {capsule.matchScore}% Match
                       </span>
+                      {capsule.weatherSuitability && (
+                        <span className="rounded-full border border-[#E5DBD0] bg-[#FDFBF8] px-2.5 py-0.5 text-[10px] font-medium text-[#242323]">
+                          {capsule.weatherSuitability}
+                        </span>
+                      )}
                       {capsule.isPreview && (
-                        <span className="rounded-full bg-[#DCCDBD]/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#686163]">
-                          Inspiration Look
+                        <span className="rounded-full bg-[#F7F1E6] px-2.5 py-0.5 text-[10px] font-semibold text-[#8A6D3B]">
+                          Preview
                         </span>
                       )}
                     </div>
-                    <h3 className="font-serif-editorial text-2xl font-bold text-[#452C3A] mt-2">
+
+                    <h3 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
                       {capsule.title}
                     </h3>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => toggleSaveLook(capsule.id)}
-                    title="Save this look to favorites"
-                    className={`flex h-9 w-9 items-center justify-center rounded-full border transition ${
-                      isSaved
-                        ? "border-[#C58D91] bg-[#F4E8E9] text-[#452C3A]"
-                        : "border-[#E8E0D7] text-[#686163] hover:border-[#C58D91] hover:text-[#C58D91]"
-                    }`}
-                  >
-                    <Heart className={`h-4 w-4 ${isSaved ? "fill-[#C58D91] text-[#C58D91]" : ""}`} />
-                  </button>
+                  {/* Compatibility Circle */}
+                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8]">
+                    <span className="font-serif-editorial text-lg font-bold text-[#242323] leading-none">
+                      {capsule.matchScore}
+                    </span>
+                    <span className="text-[9px] font-semibold uppercase text-[#C5A46D]">
+                      Fit%
+                    </span>
+                  </div>
                 </div>
 
-                <p className="text-sm leading-relaxed text-[#686163] mb-6">
-                  {capsule.description}
-                </p>
-
-                {/* Clothing Pieces Row */}
-                <div className="mb-6 rounded-2xl bg-[#F7F3EE] p-4 border border-[#E8E0D7]">
-                  <div className="flex items-center justify-between mb-3 text-xs font-semibold text-[#452C3A]">
-                    <span className="flex items-center gap-1.5">
-                      <Layers className="h-3.5 w-3.5 text-[#C58D91]" />
-                      <span>Capsule Pieces ({capsule.items?.length || capsule.itemsPlaceholder?.length})</span>
+                {/* Visual Garment Strip */}
+                <div className="mb-5 rounded-2xl border border-[#E5DBD0] bg-[#F8F5F0] p-4">
+                  <div className="flex items-center justify-between mb-3 text-[11px] font-semibold text-[#242323]">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Layers className="h-3.5 w-3.5 text-[#C98F91]" />
+                      Pieces ({capsule.items?.length || capsule.itemsPlaceholder?.length})
                     </span>
-                    <span className="text-[11px] text-[#84917C] font-medium">Harmonized</span>
+                    <span className="text-[#6C765E]">
+                      {capsule.isPreview ? "Sample Edit" : "Your Closet"}
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {capsule.items ? (
-                      capsule.items.map((item, idx) => (
-                        <div
-                          key={item._id || idx}
-                          className="flex flex-col rounded-xl border border-[#DCCDBD]/60 bg-white p-2.5 text-center shadow-2xs transition group-hover:border-[#DCCDBD]"
-                        >
-                          {item.imageUrl ? (
-                            <img
-                              src={item.imageUrl}
-                              alt={item.name}
-                              className="h-24 w-full rounded-lg object-cover mb-2"
-                            />
-                          ) : (
-                            <div className="flex h-24 w-full items-center justify-center rounded-lg bg-[#FAF6F2] text-xs text-[#686163] mb-2">
+                    {capsule.items
+                      ? capsule.items.map((item, idx) => (
+                          <div
+                            key={item._id || idx}
+                            className="group/item overflow-hidden rounded-xl border border-[#E5DBD0] bg-white p-2 text-center transition hover:border-[#C98F91]"
+                          >
+                            {item.imageUrl ? (
+                              <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F2ECE4] mb-2">
+                                <img
+                                  src={item.imageUrl}
+                                  alt={item.name}
+                                  className="h-full w-full object-cover transition-transform duration-500 group-hover/item:scale-105"
+                                />
+                              </div>
+                            ) : (
+                              <div className="flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-[#F2ECE4] text-xs text-[#6B6562] mb-2">
+                                {item.category}
+                              </div>
+                            )}
+                            <p className="text-xs font-semibold text-[#242323] truncate">
+                              {item.name}
+                            </p>
+                            <span className="text-[10px] font-medium text-[#6C765E]">
                               {item.category}
-                            </div>
-                          )}
-                          <p className="text-xs font-bold text-[#292526] line-clamp-1">
-                            {item.name}
-                          </p>
-                          <span className="text-[10px] text-[#84917C] font-medium mt-0.5">
-                            {item.category}
-                          </span>
-                        </div>
-                      ))
-                    ) : (
-                      capsule.itemsPlaceholder.map((p, idx) => (
-                        <div
-                          key={idx}
-                          className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#DCCDBD] bg-white/70 p-4 text-center"
-                        >
-                          <span className="text-xs font-bold text-[#452C3A]">{p.name}</span>
-                          <span className="text-[10px] text-[#686163] mt-1">{p.category} • {p.color}</span>
-                        </div>
-                      ))
-                    )}
+                            </span>
+                          </div>
+                        ))
+                      : capsule.itemsPlaceholder?.map((p, idx) => (
+                          <div
+                            key={idx}
+                            className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D6C8B9] bg-white p-4 text-center min-h-[110px]"
+                          >
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#C5A46D] mb-1">
+                              {p.category}
+                            </span>
+                            <span className="text-xs font-semibold text-[#242323]">
+                              {p.name}
+                            </span>
+                            <span className="text-[10px] text-[#6B6562] mt-0.5">
+                              {p.color}
+                            </span>
+                          </div>
+                        ))}
                   </div>
                 </div>
 
-                {/* Editorial Styling Notes */}
-                <div className="rounded-xl border border-[#84917C]/20 bg-[#EDF1EC]/40 p-3.5 text-xs text-[#292526]">
-                  <span className="font-bold text-[#84917C] uppercase tracking-wider block mb-1">
-                    Editorial Stylist Note:
-                  </span>
-                  <span>{capsule.stylingNotes}</span>
+                {/* Weather & Stylist Explanation */}
+                <div className="space-y-3">
+                  {capsule.weatherBadges && capsule.weatherBadges.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {capsule.weatherBadges.map((badge, idx) => (
+                        <span
+                          key={idx}
+                          className="inline-flex items-center gap-1 rounded-full bg-[#F2ECE4] px-2.5 py-0.5 text-[10px] font-semibold text-[#242323]"
+                        >
+                          <Check className="h-2.5 w-2.5 text-[#6C765E]" />
+                          {badge}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+
+                  {capsule.weatherExplanation && (
+                    <div className="rounded-2xl border border-[#C98F91]/25 bg-[#F6ECEC]/55 p-3.5 text-xs text-[#242323]">
+                      <span className="font-semibold text-[#A77B85] block mb-0.5">
+                        Weather Fit
+                      </span>
+                      <p className="leading-relaxed text-[#6B6562]">
+                        {capsule.weatherExplanation}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="rounded-2xl border border-[#A5AD98]/30 bg-[#EFF2EC]/55 p-3.5 text-xs text-[#242323]">
+                    <span className="font-semibold text-[#6C765E] block mb-0.5">
+                      Styling Tip
+                    </span>
+                    <span className="text-[#6B6562]">{capsule.stylingNotes}</span>
+                  </div>
                 </div>
               </div>
 
-              {/* Action Footer */}
-              <div className="mt-6 pt-4 border-t border-[#E8E0D7] flex items-center justify-between text-xs font-semibold">
-                <span className="text-[#686163]">
-                  {isSaved ? "Saved to your Personal Lookbook" : "Ready to wear"}
-                </span>
+              {/* Interactive Feedback Bar: Like / Dislike / Save */}
+              <div className="mt-6 pt-4 border-t border-[#E5DBD0] flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setFeedback(capsule.id, "liked")}
+                    aria-label="Like outfit"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      vote === "liked"
+                        ? "border-[#A5AD98] bg-[#EFF2EC] text-[#6C765E]"
+                        : "border-[#E5DBD0] bg-white text-[#6B6562] hover:border-[#A5AD98] hover:text-[#242323]"
+                    }`}
+                  >
+                    <ThumbsUp className="h-3.5 w-3.5" />
+                    <span>{vote === "liked" ? "Liked" : "Like"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFeedback(capsule.id, "disliked")}
+                    aria-label="Dislike outfit"
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                      vote === "disliked"
+                        ? "border-[#C98F91] bg-[#F6ECEC] text-[#A77B85]"
+                        : "border-[#E5DBD0] bg-white text-[#6B6562] hover:border-[#C98F91] hover:text-[#242323]"
+                    }`}
+                  >
+                    <ThumbsDown className="h-3.5 w-3.5" />
+                    <span>{vote === "disliked" ? "Pass" : "Pass"}</span>
+                  </button>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => toggleSaveLook(capsule.id)}
-                  className="flex items-center gap-1.5 text-[#452C3A] hover:text-[#C58D91] transition"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                    isSaved
+                      ? "bg-[#242323] text-[#F8F5F0]"
+                      : "border border-[#D6C8B9] bg-white text-[#242323] hover:border-[#C98F91] hover:bg-[#F6ECEC]/60"
+                  }`}
                 >
-                  <span>{isSaved ? "Look Saved ✓" : "Save this Look"}</span>
-                  <ArrowRight className="h-3 w-3" />
+                  <Bookmark
+                    className={`h-3.5 w-3.5 ${
+                      isSaved ? "fill-[#C5A46D] text-[#C5A46D]" : "text-[#C98F91]"
+                    }`}
+                  />
+                  <span>{isSaved ? "Saved" : "Save Look"}</span>
                 </button>
               </div>
-
-            </div>
+            </article>
           );
         })}
-      </div>
+      </section>
 
-      {/* Upload Invitation if Wardrobe is Small */}
+      {/* Wardrobe Expansion Callout */}
       {wardrobe.length < 4 && (
-        <div className="rounded-3xl border border-dashed border-[#C58D91]/60 bg-[#F4E8E9]/30 p-8 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#452C3A] text-[#F7F3EE] mb-4">
-            <Shirt className="h-6 w-6 text-[#C58D91]" />
+        <section className="rounded-3xl border border-dashed border-[#C98F91]/60 bg-[#F6ECEC]/40 p-8 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#242323] text-[#C5A46D]">
+            <Shirt className="h-5 w-5" />
           </div>
-          <h4 className="font-serif-editorial text-2xl font-bold text-[#452C3A]">
-            Unlock Infinite Outfit Permutations
+          <h4 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
+            Expand Your Capsule Possibilities
           </h4>
-          <p className="mx-auto max-w-lg text-sm text-[#686163] mt-2 mb-6">
-            You currently have <span className="font-bold text-[#452C3A]">{wardrobe.length}</span> items in your closet. Adding just 2 tops and 1 pair of shoes allows OutfitMuse to synthesize 12+ new personalized daily silhouettes.
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#6B6562] mt-1.5 mb-5">
+            You have <strong className="text-[#242323]">{wardrobe.length}</strong> pieces. Add tops, bottoms, and outerwear for personalized AI outfits.
           </p>
-          <button
-            type="button"
-            onClick={onOpenWardrobe}
-            className="rounded-full bg-[#452C3A] px-8 py-3 text-xs font-semibold text-[#F7F3EE] shadow-sm transition hover:bg-[#57384A]"
-          >
-            Add More Pieces to Closet →
-          </button>
-        </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenWardrobe}
+              className="rounded-full bg-[#242323] px-6 py-2.5 text-xs font-semibold text-[#F8F5F0] shadow-xs transition hover:bg-[#3A3737]"
+            >
+              Add Pieces →
+            </button>
+            {onOpenStyleProfile && (
+              <button
+                type="button"
+                onClick={onOpenStyleProfile}
+                className="rounded-full border border-[#D6C8B9] bg-white px-5 py-2.5 text-xs font-semibold text-[#242323] transition hover:bg-[#F2ECE4]"
+              >
+                Review Style Profile
+              </button>
+            )}
+          </div>
+        </section>
       )}
 
+      <LocationModal
+        isOpen={modalOpen}
+        onClose={() => setModalOpen(false)}
+        onSelectLocation={handleLocationPicked}
+        currentLocation={location}
+      />
     </div>
   );
 }
