@@ -55,34 +55,30 @@ export const createStyleProfile = async (req, res) => {
             });
         }
 
-        // Check if profile already exists
-        const existingProfile = await StyleProfile.findOne({
-            userId: req.user.id
-        });
+        // Upsert by the authenticated user's ID so each user keeps one private profile,
+        // and submitting edits updates that user's existing preferences.
+        const profile = await StyleProfile.findOneAndUpdate(
+            { userId: req.user.id },
+            {
+                $set: {
+                    height,
+                    bodyShape,
+                    preferredStyles,
+                    favoriteColors,
+                    dislikedColorsPatterns,
+                    preferredClothingItems,
+                    preferredFits,
+                    comfortableOutfitType,
+                    preferredOccasions,
+                    fashionInspirations
+                },
+                $setOnInsert: { userId: req.user.id }
+            },
+            { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true }
+        );
 
-        if (existingProfile) {
-            return res.status(409).json({
-                message: "Your style profile has already been completed"
-            });
-        }
-
-        // Save profile to MongoDB
-        const profile = await StyleProfile.create({
-            userId: req.user.id,
-            height,
-            bodyShape,
-            preferredStyles,
-            favoriteColors,
-            dislikedColorsPatterns,
-            preferredClothingItems,
-            preferredFits,
-            comfortableOutfitType,
-            preferredOccasions,
-            fashionInspirations
-        });
-
-        return res.status(201).json({
-            message: "Style profile created successfully",
+        return res.status(200).json({
+            message: "Style profile saved successfully",
             profile
         });
 

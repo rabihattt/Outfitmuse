@@ -30,11 +30,24 @@ const wardrobeSchema = new mongoose.Schema(
             ]
         },
 
+        garmentType: { type: String, default: "", trim: true },
+        classificationConfidence: { type: Number, min: 0, max: 100, default: null },
+
         color: {
             type: String,
             default: "",
             trim: true
         },
+
+        pattern: { type: String, default: "", trim: true },
+        fabric: { type: String, default: "", trim: true },
+        fit: { type: String, default: "", trim: true },
+        length: { type: String, default: "", trim: true },
+        styleTags: [{ type: String, trim: true }],
+        comfortType: { type: String, default: "", trim: true },
+        breathable: { type: Boolean, default: null },
+        quickDry: { type: Boolean, default: null },
+        waterResistant: { type: Boolean, default: null },
 
         season: {
             type: String,
@@ -42,8 +55,8 @@ const wardrobeSchema = new mongoose.Schema(
         },
 
         occasion: {
-            type: String,
-            default: "Casual"
+            type: [String],
+            default: ["Casual"]
         },
 
         imageUrl: {

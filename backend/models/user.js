@@ -34,7 +34,9 @@ const userSchema = new mongoose.Schema(
             lat: { type: Number, default: null },
             lon: { type: Number, default: null },
             country: { type: String, default: "" }
-        }
+        },
+        active: { type: Boolean, default: true, index: true },
+        lastActiveAt: { type: Date, default: null }
     },
     {
         timestamps: true

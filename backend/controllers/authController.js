@@ -2,6 +2,7 @@
 import User from "../models/user.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { logActivity } from "../services/adminActivity.js";
 
 // USER REGISTRATION
 export const registerUser = async (req, res) => {
@@ -22,7 +23,7 @@ export const registerUser = async (req, res) => {
         }
 
         // Check Existing User
-        const existingUser = await User.findOne({ email });
+        const existingUser = await User.findOne({ email: email.trim().toLowerCase() });
 
         if (existingUser) {
             return res.status(409).json({
@@ -36,9 +37,11 @@ export const registerUser = async (req, res) => {
         // Create User
         const user = await User.create({
             name,
-            email,
+            email: email.trim().toLowerCase(),
             password: hashedPassword
         });
+
+        void logActivity({ type: "New User Registration", userId: user._id, userName: user.name, description: "A new member registered." });
 
         res.status(201).json({
             message: "Registration successful",
@@ -68,7 +71,7 @@ export const loginUser = async (req, res) => {
             });
         }
 
-        const user = await User.findOne({ email }).select("+password");
+        const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
 
         if (!user) {
             return res.status(401).json({
@@ -83,6 +86,12 @@ export const loginUser = async (req, res) => {
                 message: "Invalid email or password"
             });
         }
+
+        if (user.active === false) return res.status(403).json({ message: "This account has been deactivated. Contact support for help." });
+
+        user.lastActiveAt = new Date();
+        await user.save();
+        void logActivity({ type: "User Login", userId: user._id, userName: user.name, description: "A member signed in." });
 
         const token = jwt.sign(
             { id: user._id, role: user.role },

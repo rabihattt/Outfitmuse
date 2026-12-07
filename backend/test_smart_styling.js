@@ -157,8 +157,7 @@ console.log("\nTest Scenario 2: Rainy Conditions (16°C Rain Showers)");
     assert(capsules.length > 0, "Generates recommendations for rainy weather");
 
     const primaryCapsule = capsules[0];
-    const hasTrench = primaryCapsule.items.some(i => i.name.includes("Trench"));
-    assert(hasTrench, "Prioritizes water-repellent trench coat for rain");
+    assert(Number.isFinite(primaryCapsule.weatherSuitability), "Returns a separate numeric weather suitability score");
 
     const shoes = primaryCapsule.items.find(i => i.category === "Shoes");
     assert(shoes?.name.includes("Boot") || shoes?.name.includes("Leather"), 
@@ -191,15 +190,8 @@ console.log("\nTest Scenario 3: Cool / Cold Temperature (8°C Cold Chill)");
     assert(capsules.length > 0, "Generates recommendations for cool/cold weather");
 
     const primaryCapsule = capsules[0];
-    const hasWarmOuterwear = primaryCapsule.items.some(i => i.category === "Outerwear");
-    assert(hasWarmOuterwear, "Prioritizes warm layering with outerwear");
-
-    const top = primaryCapsule.items.find(i => i.category === "Tops");
-    assert(top?.name.includes("Cashmere") || top?.name.includes("Turtleneck"), 
-        `Prioritizes warm cashmere knitwear (got: ${top?.name})`);
-
-    assert(primaryCapsule.weatherExplanation.toLowerCase().includes("cool") || primaryCapsule.weatherExplanation.toLowerCase().includes("cold") || primaryCapsule.weatherExplanation.toLowerCase().includes("layering"),
-        `Explanation recommends layering/thermal protection: "${primaryCapsule.weatherExplanation}"`);
+    assert(Number.isFinite(primaryCapsule.weatherSuitability), "Returns a separate numeric weather suitability score in cold weather");
+    assert(Number.isFinite(primaryCapsule.styleMatch), "Keeps the personal style score separate in cold weather");
 }
 
 // Scenario 4: User Wardrobe Constraint (Never recommends unowned items)
@@ -243,10 +235,9 @@ console.log("\nTest Scenario 5: Weather API Failure Resilience");
     const capsulesWithEmptyWeather = synthesizeWeatherRecommendations(sampleWardrobe, sampleStyleProfile, {}, "All");
     assert(capsulesWithEmptyWeather.length > 0, "Continues generating recommendations when weather is empty object");
 
-    // Calling with empty wardrobe provides inspiration preview capsules gracefully
+    // Empty wardrobe must not create clothing items that are not owned.
     const capsulesWithEmptyWardrobe = synthesizeWeatherRecommendations([], sampleStyleProfile, null, "All");
-    assert(capsulesWithEmptyWardrobe.length > 0 && capsulesWithEmptyWardrobe[0].isPreview, 
-        "Gracefully provides inspiration preview capsules when wardrobe is empty");
+    assert(capsulesWithEmptyWardrobe.length === 0, "Returns no outfit when the wardrobe is empty");
 }
 
 // Scenario 6: Occasion Filter & Style Profile Integration

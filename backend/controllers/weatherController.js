@@ -11,12 +11,12 @@ import {
  */
 export const getCurrentWeather = async (req, res) => {
     try {
-        const { lat, lon, city } = req.query;
+        const { lat, lon, city, name, country, state } = req.query;
 
         let weatherData = null;
 
         if (lat !== undefined && lon !== undefined && lat !== "" && lon !== "") {
-            weatherData = await getWeatherByCoordinates(lat, lon);
+            weatherData = await getWeatherByCoordinates(lat, lon, { name: name || city, country, admin1: state });
         } else if (city && city.trim()) {
             weatherData = await getWeatherByCity(city.trim());
         } else if (req.user?.id) {
