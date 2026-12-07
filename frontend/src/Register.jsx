@@ -119,7 +119,8 @@ export default function Register({ onSwitch }) {
 
         {/* Right Form Panel */}
         <div className="flex w-full items-center justify-center px-6 py-12 lg:w-1/2 lg:px-16 atelier-grid-bg">
-          <div className="w-full max-w-[440px] rounded-3xl border border-[#DADDE2] bg-white p-7 sm:p-10 shadow-[0_24px_60px_-24px_rgba(45,38,38,0.15)] animate-fade-in">
+          <div className="relative overflow-hidden w-full max-w-[440px] rounded-3xl border border-[#DADDE2] bg-white p-7 sm:p-10 shadow-[0_28px_64px_-24px_rgba(45,38,38,0.18)] animate-fade-in">
+            <div className="absolute inset-x-0 top-0 h-1 gradient-pastel-rose" />
             <div className="space-y-1.5 mb-7">
               <div className="flex items-center gap-2.5 lg:hidden mb-3">
                 <span className="flex h-8 w-8 items-center justify-center rounded-full gradient-pastel-rose text-xs font-bold text-white">

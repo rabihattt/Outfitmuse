@@ -189,6 +189,133 @@ const initialAnswers = {
   fashionInspirations: [],
 };
 
+const optionDescriptions = {
+  bodyShape: {
+    Hourglass: "Shoulders and hips are balanced, with a defined waist.",
+    "Pear / Triangle": "Hips are wider than shoulders.",
+    "Apple / Oval": "More fullness around the midsection.",
+    Rectangle: "Shoulders, waist and hips have similar widths.",
+    "Inverted Triangle": "Shoulders are wider than hips.",
+    "Not sure": "I'm not sure about my body shape.",
+  },
+  preferredStyles: {
+    Casual: "Comfortable everyday outfits.",
+    Minimalist: "Simple, clean and uncluttered looks.",
+    "Elegant / Chic": "Polished and sophisticated outfits.",
+    Streetwear: "Relaxed urban and trendy outfits.",
+    Vintage: "Fashion inspired by past decades.",
+    "Old Money": "Timeless, refined and understated luxury.",
+    Bohemian: "Free-spirited, artistic and flowy outfits.",
+    Traditional: "Classic cultural and traditional clothing.",
+  },
+  favoriteColors: {
+    "Pastel colors": "Soft pink, lavender, mint and baby blue.",
+    "Neutral colors": "Beige, cream, white, grey and taupe.",
+    "Earthy tones": "Olive, brown, rust and terracotta.",
+    "Bright / Vibrant colors": "Vivid, saturated shades that stand out.",
+    "Dark colors": "Black, navy, burgundy and charcoal.",
+    Monochrome: "Different shades of one color.",
+  },
+  dislikedColorsPatterns: {
+    "Neon colors": "Fluorescent lime, neon pink and other neon shades.",
+    "Bright colors": "Vivid, saturated color samples.",
+    "Dark colors": "Black, navy, burgundy and charcoal.",
+    "Floral prints": "Floral fabric patterns.",
+    "Stripes / Checks": "Striped and checked fabric patterns.",
+    "Bold patterns": "Strong geometric or abstract patterns.",
+    "No specific dislikes": "I'm open to any colors and prints.",
+  },
+};
+
+const bodyShapeImages = {
+  Hourglass: "/assets/bodyshape-hourglass.png",
+  "Pear / Triangle": "/assets/bodyshape-pear.png",
+  "Apple / Oval": "/assets/bodyshape-apple.png",
+  Rectangle: "/assets/bodyshape-rectangle.png",
+  "Inverted Triangle": "/assets/bodyshape-inverted-triangle.png",
+};
+
+const paletteSwatches = {
+  "Pastel colors": ["#F4B8C5", "#C9B8E8", "#B8DDC7", "#B9D9F0", "#F5D8C7"],
+  "Neutral colors": ["#E8D9C7", "#F5F0E7", "#FFFFFF", "#A9A6A1", "#B4A18D"],
+  "Earthy tones": ["#78805A", "#6E4D38", "#B75D3E", "#C97950", "#D5B98B"],
+  "Bright / Vibrant colors": ["#F23443", "#FF8A00", "#F5D500", "#12A875", "#3D58D6"],
+  "Dark colors": ["#171719", "#182A48", "#64293A", "#44464A", "#594B50"],
+  Monochrome: ["#F2F2F2", "#CFCFCF", "#A7A7A7", "#737373", "#303030"],
+};
+
+const printSwatches = {
+  "Neon colors": ["#C8FF00", "#FF16B8", "#00F5E9", "#FF6A00"],
+  "Bright colors": ["#F23838", "#FF9B00", "#F6DC00", "#20B978"],
+  "Dark colors": ["#171719", "#182A48", "#64293A", "#44464A"],
+  "Floral prints": ["#F8E7DD", "#E89B9C", "#668568", "#9B5473"],
+  "Stripes / Checks": ["#FAF6EF", "#34546A", "#C75B52", "#E6C98D"],
+  "Bold patterns": ["#E34635", "#F1CA35", "#305988", "#3D6B48"],
+};
+
+const aestheticImages = {
+  Casual: "/assets/style-casual.webp",
+  Minimalist: "/assets/style-minimalist.webp",
+  "Elegant / Chic": "/assets/style-elegant-chic.webp",
+  Streetwear: "/assets/style-streetwear.webp",
+  Vintage: "/assets/style-vintage.webp",
+  "Old Money": "/assets/style-old-money.webp",
+  Bohemian: "/assets/style-bohemian.webp",
+  Traditional: "/assets/style-traditional.webp",
+};
+
+function FashionPhoto({ option }) {
+  return (
+    <div className="style-visual style-visual-fashion">
+      <img src={aestheticImages[option]} alt="" className="style-fashion-photo" loading="lazy" />
+    </div>
+  );
+}
+
+function BodySilhouette({ option }) {
+  const image = bodyShapeImages[option];
+  if (!image) {
+    return (
+      <div className="style-visual style-visual-body flex items-center justify-center" aria-hidden="true">
+        <div className="style-unsure-mark">?</div>
+      </div>
+    );
+  }
+  return (
+    <div className="style-visual style-visual-body" aria-hidden="true">
+      <img src={image} alt="" className="style-body-photo" />
+    </div>
+  );
+}
+
+function PaletteVisual({ colors, pattern = false, neutral = false, patternType = "" }) {
+  return (
+    <div className={`style-visual ${pattern ? `style-visual-pattern style-pattern-${patternType}` : "style-visual-palette"}`} aria-hidden="true">
+      {neutral ? (
+        <div className="style-neutral-icon"><span /><span /><span /></div>
+      ) : colors.map((color, index) => (
+        <span
+          key={`${color}-${index}`}
+          className={`style-swatch ${pattern ? `style-swatch-${index}` : ""}`}
+          style={{ "--swatch-color": color }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function OptionVisual({ field, option }) {
+  if (field === "bodyShape") return <BodySilhouette option={option} />;
+  if (field === "preferredStyles") return <FashionPhoto option={option} />;
+  if (field === "favoriteColors") return <PaletteVisual colors={paletteSwatches[option]} />;
+  if (field === "dislikedColorsPatterns") {
+    if (option === "No specific dislikes") return <PaletteVisual neutral />;
+    const patternType = option.toLowerCase().replaceAll(" / ", "-").replaceAll(" ", "-");
+    return <PaletteVisual colors={printSwatches[option]} pattern patternType={patternType} />;
+  }
+  return null;
+}
+
 export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }) {
   const [answers, setAnswers] = useState(initialAnswers);
   const [currentStep, setCurrentStep] = useState(0);
@@ -328,11 +455,6 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
 
       const data = await response.json();
 
-      if (response.status === 409) {
-        if (onComplete) onComplete(answers);
-        return;
-      }
-
       if (!response.ok) {
         throw new Error(data.message || "Failed to record your style profile.");
       }
@@ -353,7 +475,7 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-7 animate-fade-in">
+    <div className={`mx-auto ${currentStep >= 1 && currentStep <= 4 ? "max-w-5xl" : "max-w-3xl"} space-y-7 animate-fade-in`}>
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-[#DADDE2]">
         <div>
@@ -390,12 +512,12 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
       </div>
 
       {/* Progress Bar & Step Dots */}
-      <div className="space-y-2.5">
+      <div className="rounded-2xl border border-[#DADDE2] bg-white/85 p-4 shadow-2xs space-y-2.5">
         <div className="flex items-center justify-between text-xs font-semibold">
-          <span className="text-[#2D2626]">
+          <span className="text-[#2D2626] tabular-nums">
             Step {currentStep + 1} of {questions.length}
           </span>
-          <span className="text-[#D98286]">{Math.round(progress)}%</span>
+          <span className="text-[#D98286] tabular-nums">{Math.round(progress)}%</span>
         </div>
 
         <div className="h-2 w-full overflow-hidden rounded-full bg-[#DADDE2]/70">
@@ -417,9 +539,9 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
                 }
               }}
               aria-label={`Step ${idx + 1}`}
-              className={`h-1.5 flex-1 rounded-full transition-all ${
+              className={`h-1.5 flex-1 rounded-full transition-all duration-300 ${
                 idx === currentStep
-                  ? "bg-[#D98286]"
+                  ? "bg-[#D98286] scale-y-125"
                   : idx < currentStep
                   ? "bg-[#F3ACA6]"
                   : "bg-[#DADDE2]"
@@ -432,8 +554,9 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
       {/* Question Card */}
       <div
         key={currentQuestion.field}
-        className="rounded-3xl border border-[#DADDE2] bg-white p-6 sm:p-10 shadow-[0_16px_42px_-24px_rgba(45,38,38,0.16)] animate-fade-in"
+        className="relative overflow-hidden rounded-3xl border border-[#DADDE2] bg-white p-6 sm:p-10 shadow-[0_20px_50px_-24px_rgba(45,38,38,0.18)] animate-fade-in"
       >
+        <div className="absolute inset-x-0 top-0 h-1 gradient-pastel-rose" />
         <div className="mb-7 space-y-2">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F2C5C7]/60 text-[#D98286]">
@@ -470,7 +593,7 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
                       setManualHeight("");
                       handleSingleSelect("height", option);
                     }}
-                    className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 ${
+                    className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
                       active
                         ? "border-[#D98286] bg-[#D98286] text-white shadow-[0_10px_24px_-12px_rgba(217,130,134,0.65)]"
                         : "border-[#DADDE2] bg-[#FCF9F2] text-[#2D2626] hover:border-[#F3ACA6] hover:bg-[#F8EFDA]/70"
@@ -509,9 +632,10 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
 
         {/* Single & Multiple Selection */}
         {(currentQuestion.type === "single" || currentQuestion.type === "multiple") && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className={currentStep >= 1 && currentStep <= 4 ? `style-option-grid ${currentQuestion.field === "bodyShape" ? "style-body-grid" : ""}` : "grid grid-cols-1 sm:grid-cols-2 gap-3"}>
             {currentQuestion.options.map((option) => {
               const selected = isSelected(currentQuestion.field, option);
+              const isVisualQuestion = currentStep >= 1 && currentStep <= 4;
 
               return (
                 <button
@@ -524,24 +648,46 @@ export default function StyleProfile({ onComplete, onLogout, onBackToDashboard }
                       handleMultipleSelect(currentQuestion.field, option);
                     }
                   }}
-                  className={`flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 ${
-                    selected
-                      ? "border-[#D98286] bg-[#D98286] text-white shadow-[0_10px_24px_-12px_rgba(217,130,134,0.65)]"
-                      : "border-[#DADDE2] bg-[#FCF9F2] text-[#2D2626] hover:border-[#F3ACA6] hover:bg-[#F8EFDA]/70"
-                  }`}
-                >
-                  <span>{option}</span>
-                  <span
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center transition-colors ${
-                      currentQuestion.type === "multiple" ? "rounded-md" : "rounded-full"
-                    } ${
+                  aria-pressed={selected}
+                  className={isVisualQuestion
+                    ? `style-option-card ${selected ? "is-selected" : ""} ${currentQuestion.field === "bodyShape" ? "is-body-option" : ""}`
+                    : `flex items-center justify-between rounded-2xl border p-4 text-left text-xs font-semibold transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 ${
                       selected
-                        ? "bg-[#F2C5C7] text-[#2D2626]"
-                        : "border border-[#DADDE2] bg-white"
+                        ? "border-[#D98286] bg-[#D98286] text-white shadow-[0_10px_24px_-12px_rgba(217,130,134,0.65)]"
+                        : "border-[#DADDE2] bg-[#FCF9F2] text-[#2D2626] hover:border-[#F3ACA6] hover:bg-[#F8EFDA]/70"
                     }`}
-                  >
-                    {selected && <Check className="h-3 w-3" />}
-                  </span>
+                >
+                  {isVisualQuestion ? (
+                    <>
+                      <OptionVisual field={currentQuestion.field} option={option} />
+                      <span className="style-option-copy">
+                        <span className="style-option-heading">
+                          <span className="style-option-title">{option}</span>
+                          <span className={`style-option-check ${selected ? "is-checked" : ""}`}>
+                            {selected && <Check className="h-3.5 w-3.5" strokeWidth={2.5} />}
+                          </span>
+                        </span>
+                        <span className="style-option-description">
+                          {optionDescriptions[currentQuestion.field]?.[option]}
+                        </span>
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{option}</span>
+                      <span
+                        className={`flex h-5 w-5 shrink-0 items-center justify-center transition-colors ${
+                          currentQuestion.type === "multiple" ? "rounded-md" : "rounded-full"
+                        } ${
+                          selected
+                            ? "bg-[#F2C5C7] text-[#2D2626]"
+                            : "border border-[#DADDE2] bg-white"
+                        }`}
+                      >
+                        {selected && <Check className="h-3 w-3" />}
+                      </span>
+                    </>
+                  )}
                 </button>
               );
             })}

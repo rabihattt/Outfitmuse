@@ -86,7 +86,7 @@ export const detectBrowserLocation = () => {
 /**
  * Fetch current weather from backend API
  */
-export const fetchCurrentWeather = async ({ lat, lon, city } = {}) => {
+export const fetchCurrentWeather = async ({ lat, lon, city, name, country, state } = {}) => {
     const token = sessionStorage.getItem("token");
     const headers = {};
     if (token) {
@@ -97,6 +97,9 @@ export const fetchCurrentWeather = async ({ lat, lon, city } = {}) => {
     if (lat !== undefined && lon !== undefined) {
         params.append("lat", lat);
         params.append("lon", lon);
+        if (name) params.append("name", name);
+        if (country) params.append("country", country);
+        if (state) params.append("state", state);
     } else if (city) {
         params.append("city", city);
     }

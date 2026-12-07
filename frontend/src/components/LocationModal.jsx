@@ -109,24 +109,24 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#242323]/55 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-[#2D2626]/50 backdrop-blur-sm animate-fade-in"
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg rounded-3xl border border-[#E5DBD0] bg-[#FDFBF8] p-6 sm:p-8 shadow-2xl animate-scale-in"
+        className="relative w-full max-w-lg rounded-3xl border border-[#DADDE2] bg-[#FCF9F2] p-6 sm:p-8 shadow-[0_28px_64px_-20px_rgba(45,38,38,0.28)] animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[#E5DBD0]">
+        <div className="flex items-center justify-between pb-4 border-b border-[#DADDE2]">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F6ECEC] text-[#C98F91]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F2C5C7]/55 text-[#D98286] ring-1 ring-[#D98286]/20">
               <MapPin className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="font-serif-editorial text-xl font-semibold text-[#242323]">
+              <h3 className="font-serif-editorial text-xl font-semibold text-[#2D2626]">
                 Climate Location
               </h3>
-              <p className="text-xs text-[#6B6562]">
+              <p className="text-xs text-[#6E615F]">
                 Sync outfits with local weather
               </p>
             </div>
@@ -136,7 +136,7 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5DBD0] bg-white text-[#6B6562] transition hover:border-[#C98F91] hover:text-[#242323]"
+            className="flex h-8 w-8 items-center justify-center rounded-full border border-[#DADDE2] bg-white text-[#6E615F] transition hover:border-[#D98286] hover:text-[#2D2626]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -144,10 +144,10 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
 
         {/* Active Location Pill */}
         {currentLocation && (
-          <div className="mt-4 flex items-center justify-between rounded-2xl bg-[#F2ECE4] px-4 py-2.5 text-xs">
-            <span className="text-[#6B6562]">Active City</span>
-            <span className="flex items-center gap-1.5 font-semibold text-[#242323]">
-              <MapPin className="h-3.5 w-3.5 text-[#6C765E]" />
+          <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#DADDE2]/70 bg-[#F8EFDA]/75 px-4 py-2.5 text-xs">
+            <span className="text-[#6E615F]">Active City</span>
+            <span className="flex items-center gap-1.5 font-semibold text-[#2D2626]">
+              <MapPin className="h-3.5 w-3.5 text-[#5F735B]" />
               {currentLocation.displayName || currentLocation.name || "Paris"}
             </span>
           </div>
@@ -159,12 +159,12 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
             type="button"
             onClick={handleDetectLocation}
             disabled={detecting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl border border-[#D6C8B9] bg-white py-3 px-4 text-xs font-semibold text-[#242323] transition-all hover:border-[#C98F91] hover:bg-[#F6ECEC]/60 disabled:opacity-60"
+            className="btn-outline-ivory flex w-full items-center justify-center gap-2 rounded-2xl py-3 px-4 text-xs disabled:opacity-60"
           >
             {detecting ? (
-              <Loader2 className="h-4 w-4 animate-spin text-[#C98F91]" />
+              <Loader2 className="h-4 w-4 animate-spin text-[#D98286]" />
             ) : (
-              <Navigation className="h-4 w-4 text-[#C98F91]" />
+              <Navigation className="h-4 w-4 text-[#D98286]" />
             )}
             <span>{detecting ? "Locating via GPS..." : "Use Current GPS Location"}</span>
           </button>
@@ -172,17 +172,17 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
 
         {/* Search Input */}
         <div className="relative mt-4">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A938E]" />
+          <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A7C79]" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={handleQueryChange}
             placeholder="Search city (London, Tokyo, Milan...)"
-            className="h-11 w-full rounded-2xl border border-[#D6C8B9] bg-white pl-10 pr-10 text-xs text-[#242323] placeholder:text-[#9A938E] outline-none transition focus:border-[#242323] focus:ring-2 focus:ring-[#C98F91]/25"
+            className="input-luxury h-11 w-full rounded-2xl pl-10 pr-10 text-xs"
           />
           {searching && (
-            <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-[#C98F91]" />
+            <Loader2 className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 animate-spin text-[#D98286]" />
           )}
           {query && !searching && (
             <button
@@ -192,7 +192,7 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
                 setResults([]);
                 setError("");
               }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6B6562] hover:text-[#242323]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#6E615F] hover:text-[#2D2626]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -201,27 +201,27 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
 
         {/* Error */}
         {error && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#C98F91]/40 bg-[#F6ECEC] p-3 text-xs text-[#242323]">
-            <AlertCircle className="h-4 w-4 shrink-0 text-[#A77B85] mt-0.5" />
+          <div className="mt-3 flex items-start gap-2 rounded-xl border border-[#D98286]/50 bg-[#F2C5C7]/40 p-3 text-xs text-[#2D2626]">
+            <AlertCircle className="h-4 w-4 shrink-0 text-[#B25B60] mt-0.5" />
             <p>{error}</p>
           </div>
         )}
 
         {/* Search Results */}
         {results.length > 0 && (
-          <div className="mt-3 max-h-48 overflow-y-auto rounded-2xl border border-[#E5DBD0] bg-white shadow-md divide-y divide-[#F2ECE4]">
+          <div className="mt-3 max-h-48 overflow-y-auto rounded-2xl border border-[#DADDE2] bg-white shadow-md divide-y divide-[#F7F1E4]">
             {results.map((loc) => (
               <button
                 key={loc.id}
                 type="button"
                 onClick={() => handlePick(loc)}
-                className="flex w-full items-center justify-between p-3 text-left text-xs transition hover:bg-[#F8F5F0]"
+                className="flex w-full items-center justify-between p-3 text-left text-xs transition hover:bg-[#FCF9F2]"
               >
                 <div className="flex items-center gap-2.5">
-                  <MapPin className="h-3.5 w-3.5 text-[#C98F91]" />
-                  <span className="font-medium text-[#242323]">{loc.displayName}</span>
+                  <MapPin className="h-3.5 w-3.5 text-[#D98286]" />
+                  <span className="font-medium text-[#2D2626]">{loc.displayName}</span>
                 </div>
-                <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#6C765E]">
+                <span className="rounded-full bg-[#EEF3EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#5F735B]">
                   Select
                 </span>
               </button>
@@ -230,9 +230,9 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
         )}
 
         {/* Fashion Capitals */}
-        <div className="mt-6 pt-4 border-t border-[#E5DBD0]">
-          <div className="flex items-center gap-1.5 mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
-            <Compass className="h-3.5 w-3.5 text-[#C5A46D]" />
+        <div className="mt-6 pt-4 border-t border-[#DADDE2]">
+          <div className="flex items-center gap-1.5 mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6E615F]">
+            <Compass className="h-3.5 w-3.5 text-[#D98286]" />
             <span>Fashion Capitals</span>
           </div>
 
@@ -247,12 +247,12 @@ export default function LocationModal({ isOpen, onClose, onSelectLocation, curre
                   onClick={() => handlePick(city)}
                   className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                     isSelected
-                      ? "bg-[#242323] text-[#F8F5F0] shadow-xs"
-                      : "border border-[#E5DBD0] bg-white text-[#242323] hover:border-[#C98F91] hover:bg-[#F6ECEC]/60"
+                      ? "bg-[#D98286] text-white shadow-xs"
+                      : "border border-[#DADDE2] bg-white text-[#2D2626] hover:border-[#D98286] hover:bg-[#F8EFDA]/70"
                   }`}
                 >
                   <span>{city.name}</span>
-                  {isSelected && <Check className="h-3 w-3 text-[#C5A46D]" />}
+                  {isSelected && <Check className="h-3 w-3 text-[#F8EFDA]" />}
                 </button>
               );
             })}

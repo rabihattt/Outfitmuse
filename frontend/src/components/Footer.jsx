@@ -5,10 +5,10 @@ export default function Footer({ onNavigate, variant = "full" }) {
 
   if (variant === "minimal") {
     return (
-      <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/80 py-6 px-6 text-xs text-[#6E615F]">
+      <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/80 backdrop-blur-xs py-6 px-6 text-xs text-[#6E615F]">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 sm:flex-row">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full gradient-pastel-rose text-[10px] font-semibold text-white">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full gradient-pastel-rose text-[10px] font-semibold text-white shadow-2xs">
               OM
             </span>
             <span className="font-serif-editorial text-sm font-semibold tracking-[0.16em] text-[#2D2626]">
@@ -31,7 +31,7 @@ export default function Footer({ onNavigate, variant = "full" }) {
   }
 
   return (
-    <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/75 pt-14 pb-9 text-[#2D2626]">
+    <footer className="w-full border-t border-[#DADDE2] bg-[#F8EFDA]/80 backdrop-blur-xs pt-14 pb-9 text-[#2D2626]">
       <div className="mx-auto max-w-7xl px-6 lg:px-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Brand Column */}

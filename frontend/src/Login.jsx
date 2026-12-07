@@ -93,10 +93,10 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
   return (
     <div className="flex min-h-screen flex-col justify-between bg-[#F7F1E4] text-[#2D2626] atelier-grid-bg">
       {/* Editorial Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DADDE2] bg-[#F7F1E4]/90 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 border-b border-[#DADDE2]/90 bg-[#F7F1E4]/88 backdrop-blur-xl shadow-[0_6px_24px_-18px_rgba(45,38,38,0.12)]">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-12">
           <div className="flex items-center gap-3">
-            <span className="relative flex h-9 w-9 items-center justify-center rounded-full gradient-pastel-rose text-xs font-semibold tracking-widest text-white shadow-xs">
+            <span className="relative flex h-9 w-9 items-center justify-center rounded-full gradient-pastel-rose text-xs font-semibold tracking-widest text-white shadow-[0_8px_18px_-6px_rgba(217,130,134,0.65)]">
               OM
               <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#F7F1E4] bg-[#F2C5C7]" />
             </span>
@@ -108,16 +108,16 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-xs font-semibold tracking-wide text-[#6E615F]">
-            <a href="#atelier-pillars" className="transition hover:text-[#D98286]">
+            <a href="#atelier-pillars" className="relative py-1 transition hover:text-[#D98286] after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#D98286] after:transition-all hover:after:w-full">
               The Atelier
             </a>
-            <a href="#editorial-lookbook" className="transition hover:text-[#D98286]">
+            <a href="#editorial-lookbook" className="relative py-1 transition hover:text-[#D98286] after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#D98286] after:transition-all hover:after:w-full">
               Lookbook
             </a>
             <button
               type="button"
               onClick={scrollToSignIn}
-              className="transition hover:text-[#D98286]"
+              className="relative py-1 transition hover:text-[#D98286] after:absolute after:bottom-0 after:left-0 after:h-[1.5px] after:w-0 after:bg-[#D98286] after:transition-all hover:after:w-full"
             >
               Sign In
             </button>
@@ -177,14 +177,15 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
 
               {/* Interactive Editorial Collage Composition */}
               <div className="relative grid grid-cols-12 gap-4 items-end">
-                <div className="col-span-7 relative overflow-hidden rounded-3xl border border-[#DADDE2] bg-[#F8EFDA] aspect-[4/5] shadow-[0_18px_40px_-22px_rgba(45,38,38,0.22)] group">
+                <div className="col-span-7 relative overflow-hidden rounded-3xl border border-[#DADDE2] bg-[#F8EFDA] aspect-[4/5] shadow-[0_24px_48px_-22px_rgba(45,38,38,0.24)] ring-1 ring-white/60 group">
                   <img
+                    key={lookPreviews[activeLook].tag}
                     src={lookPreviews[activeLook].image}
                     alt={lookPreviews[activeLook].title}
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 animate-fade-in"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/65 via-[#2D2626]/10 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-[#F7F1E4]">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/70 via-[#2D2626]/10 to-transparent" />
+                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2 text-[#F7F1E4]">
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#F2C5C7]">
                         {lookPreviews[activeLook].tag}
@@ -193,7 +194,7 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
                         {lookPreviews[activeLook].title}
                       </p>
                     </div>
-                    <span className="rounded-full bg-[#F7F1E4]/95 px-2.5 py-1 text-[10px] font-semibold text-[#2D2626] shadow-xs">
+                    <span className="shrink-0 rounded-full bg-[#F7F1E4]/95 px-2.5 py-1 text-[10px] font-semibold text-[#2D2626] shadow-xs">
                       {lookPreviews[activeLook].match}
                     </span>
                   </div>
@@ -211,8 +212,8 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
                           onClick={() => setActiveLook(isActive ? 0 : targetIndex)}
                           className={`relative overflow-hidden rounded-2xl border aspect-[3/4] text-left transition-all duration-300 group ${
                             isActive
-                              ? "border-[#D98286] ring-2 ring-[#F2C5C7] shadow-md"
-                              : "border-[#DADDE2] bg-white hover:border-[#F3ACA6]"
+                              ? "border-[#D98286] ring-2 ring-[#F2C5C7] shadow-md -translate-y-0.5"
+                              : "border-[#DADDE2] bg-white hover:border-[#F3ACA6] hover:-translate-y-0.5"
                           }`}
                           aria-label={`Preview ${look.title}`}
                         >
@@ -221,8 +222,8 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
                             alt={look.title}
                             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/55 via-transparent to-transparent" />
-                          <span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2 py-0.5 text-[9px] font-semibold text-[#2D2626]">
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#2D2626]/60 via-transparent to-transparent" />
+                          <span className="absolute bottom-2 left-2 rounded-full bg-white/92 px-2 py-0.5 text-[9px] font-semibold text-[#2D2626]">
                             {look.tag}
                           </span>
                         </button>
@@ -231,13 +232,13 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
                   </div>
 
                   {/* Live Context Micro-Card */}
-                  <div className="rounded-2xl border border-[#DADDE2] bg-white/95 p-4 shadow-[0_12px_28px_-18px_rgba(45,38,38,0.16)] backdrop-blur-md">
+                  <div className="rounded-2xl border border-[#DADDE2] bg-[#FCF9F2]/95 p-4 shadow-[0_14px_30px_-18px_rgba(45,38,38,0.18)] backdrop-blur-md">
                     <div className="flex items-center justify-between text-[11px] font-semibold text-[#6E615F]">
                       <span className="flex items-center gap-1.5">
                         <CloudSun className="h-3.5 w-3.5 text-[#D98286]" />
                         Paris • 19°C
                       </span>
-                      <span className="h-2 w-2 rounded-full bg-[#D98286]" />
+                      <span className="h-2 w-2 rounded-full bg-[#D98286] animate-pulse" />
                     </div>
                     <p className="mt-1.5 font-serif-editorial text-base font-semibold text-[#2D2626]">
                       Trench &amp; Silk Harmony
@@ -261,7 +262,8 @@ export default function Login({ onSwitch, onLogin, onAdminLogin }) {
 
             {/* Right: Sign In Atelier Card */}
             <div id="signin-panel" className="lg:col-span-5 animate-slide-up">
-              <div className="rounded-3xl border border-[#DADDE2] bg-white p-7 sm:p-10 shadow-[0_24px_60px_-24px_rgba(45,38,38,0.16)]">
+              <div className="relative overflow-hidden rounded-3xl border border-[#DADDE2] bg-white p-7 sm:p-10 shadow-[0_28px_64px_-24px_rgba(45,38,38,0.18)]">
+                <div className="absolute inset-x-0 top-0 h-1 gradient-pastel-rose" />
                 <div className="space-y-1.5 mb-7">
                   <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D98286]">
                     Member Access

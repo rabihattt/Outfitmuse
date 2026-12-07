@@ -19,10 +19,12 @@ import {
   Umbrella,
   CloudFog,
   Check,
+  Heart,
+  MessageCircle,
 } from "lucide-react";
 import LocationModal from "./LocationModal";
 
-const API_URL = "http://localhost:5000/api";
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
 const WeatherConditionIcon = ({ iconName, condition = "", className = "" }) => {
   const cond = condition.toLowerCase();
@@ -53,12 +55,20 @@ export default function RecommendationsView({
   weatherData: initialWeatherData,
   currentLocation: initialLocation,
   onSelectLocation: parentSelectLocation,
+  viewMode = "recommendations",
+  onAskMuse,
 }) {
   const [wardrobe, setWardrobe] = useState([]);
   const [profile, setProfile] = useState(null);
   const [capsules, setCapsules] = useState([]);
+  const [gapSuggestions, setGapSuggestions] = useState([]);
+  const [savedOutfits, setSavedOutfits] = useState([]);
+  const [likedOutfits, setLikedOutfits] = useState([]);
+  const [passedOutfits, setPassedOutfits] = useState([]);
+  const [activeLookSection, setActiveLookSection] = useState("liked-looks");
+  const [feedbackError, setFeedbackError] = useState("");
   const [weather, setWeather] = useState(initialWeatherData?.weather || initialWeatherData || null);
-  const [location, setLocation] = useState(initialLocation || initialWeatherData?.location || { name: "Paris", country: "France" });
+  const [location, setLocation] = useState(initialLocation || initialWeatherData?.location || { name: "", country: "" });
   const [loading, setLoading] = useState(true);
   const [curating, setCurating] = useState(false);
   const [selectedOccasion, setSelectedOccasion] = useState("All");
@@ -93,6 +103,9 @@ export default function RecommendationsView({
       if (activeLoc?.lat !== undefined && activeLoc?.lon !== undefined) {
         params.append("lat", activeLoc.lat);
         params.append("lon", activeLoc.lon);
+        if (activeLoc.name) params.append("name", activeLoc.name);
+        if (activeLoc.country) params.append("country", activeLoc.country);
+        if (activeLoc.state) params.append("state", activeLoc.state);
       } else if (activeLoc?.name) {
         params.append("city", activeLoc.name);
       }
@@ -109,6 +122,13 @@ export default function RecommendationsView({
         if (recData.capsules) {
           setCapsules(recData.capsules);
         }
+        const feedbackEntries = recData.feedback || [];
+        setGapSuggestions(recData.gapSuggestions || []);
+        setSavedOutfits(recData.savedOutfits || []);
+        setLikedOutfits(feedbackEntries.filter((entry) => entry.liked).map((entry) => ({ outfitKey: entry.outfitKey, items: entry.itemIds })));
+        setPassedOutfits(feedbackEntries.filter((entry) => entry.disliked).map((entry) => ({ outfitKey: entry.outfitKey, items: entry.itemIds })));
+        setSavedLooks(Object.fromEntries(feedbackEntries.filter((entry) => entry.saved).map((entry) => [entry.outfitKey, true])));
+        setLookFeedback(Object.fromEntries(feedbackEntries.filter((entry) => entry.liked || entry.disliked).map((entry) => [entry.outfitKey, entry.liked ? "liked" : "disliked"])));
         if (recData.weather) {
           setWeather(recData.weather);
           if (recData.weather.location) {
@@ -135,7 +155,7 @@ export default function RecommendationsView({
         setProfile(pData.profile || null);
       }
     } catch (err) {
-      console.warn("Backend recommendations API fetch failed, executing client synthesis:", err);
+      console.warn("Backend recommendations API fetch failed:", err);
       const token = sessionStorage.getItem("token");
       if (token) {
         await fallbackDirectFetch(token);
@@ -156,137 +176,11 @@ export default function RecommendationsView({
 
       setWardrobe(wData.items || []);
       setProfile(pData.profile || null);
-      generateClientCapsules(wData.items || [], pData.profile, weather);
+      setCapsules([]);
+      setGapSuggestions([]);
     } catch (e) {
       console.error("Fallback synthesis error:", e);
     }
-  };
-
-  const generateClientCapsules = (items, userProfile, weatherContext) => {
-    const tops = items.filter((i) => i.category === "Tops");
-    const bottoms = items.filter((i) => i.category === "Bottoms");
-    const dresses = items.filter((i) => i.category === "Dresses");
-    const outerwear = items.filter((i) => i.category === "Outerwear");
-    const shoes = items.filter((i) => i.category === "Shoes");
-
-    const temp = weatherContext ? Math.round(weatherContext.temperature) : 21;
-    const cond = weatherContext?.condition || "Clear";
-    const isRain =
-      weatherContext?.conditionCategory === "rainy" ||
-      (weatherContext?.condition || "").toLowerCase().includes("rain");
-
-    const clientCapsules = [];
-
-    if (tops.length > 0 && bottoms.length > 0) {
-      const top = tops[0];
-      const btm = bottoms[0];
-      const ow = (temp < 18 || isRain) && outerwear.length > 0 ? outerwear[0] : null;
-      const sh = shoes.length > 0 ? shoes[0] : null;
-
-      const capsuleItems = [top, btm, ...(ow ? [ow] : []), ...(sh ? [sh] : [])];
-      let weatherExplanation = `Balanced for ${temp}°C ${cond.toLowerCase()} in ${location?.name || "your city"}.`;
-      if (isRain) {
-        weatherExplanation = `Curated for rainy weather (${temp}°C) with protective layering.`;
-      } else if (temp >= 26) {
-        weatherExplanation = `Lightweight silhouette optimized for ${temp}°C breathability.`;
-      } else if (temp <= 16) {
-        weatherExplanation = `Layered warmth calibrated for cool ${temp}°C air.`;
-      }
-
-      clientCapsules.push({
-        id: "cap-client-1",
-        title: isRain
-          ? "Weather-Shielded Urban Silhouette"
-          : temp >= 26
-          ? "Breathable High-Summer Pairing"
-          : "The Editorial Minimalist Look",
-        occasion: top.occasion || "Casual",
-        matchScore: 97,
-        weatherSuitability: `${temp}°C ${cond}`,
-        weatherBadges: isRain
-          ? ["Rain Appropriate", "Moisture Shield"]
-          : temp >= 26
-          ? ["Breathable", "Lightweight"]
-          : ["Thermal Layering", "Brisk Ready"],
-        weatherExplanation,
-        description: `Clean proportions engineered for ${temp}°C comfort.`,
-        stylingNotes: ow
-          ? "Drape the outer layer loosely over your shoulders."
-          : "French tuck the top to define the waistline.",
-        items: capsuleItems,
-      });
-    }
-
-    if (dresses.length > 0) {
-      const dr = dresses[0];
-      const ow = outerwear.length > 0 ? outerwear[0] : null;
-      clientCapsules.push({
-        id: "cap-client-2",
-        title: "Monochrome Haute Elegance",
-        occasion: "Office",
-        matchScore: 95,
-        weatherSuitability: `${temp}°C Ready`,
-        weatherBadges: ["Single Silhouette", "Fluid Drape"],
-        weatherExplanation: `Selected for ${temp}°C conditions with fluid daytime poise.`,
-        description: "Single-silhouette flow suited for work or gallery evenings.",
-        stylingNotes: "Pair with a structured blazer over the shoulders.",
-        items: [dr, ...(ow ? [ow] : [])],
-      });
-    } else if (tops.length > 1 && bottoms.length > 0) {
-      clientCapsules.push({
-        id: "cap-client-2",
-        title: "Urban Contemporary Silhouette",
-        occasion: "Office",
-        matchScore: 93,
-        weatherSuitability: `${temp}°C Ready`,
-        weatherBadges: ["Day-to-Evening", "Versatile"],
-        weatherExplanation: `Structured for ${temp}°C ambient conditions.`,
-        description: "Modern proportions built for day-to-evening transition.",
-        stylingNotes: "Roll cuffs slightly and keep footwear understated.",
-        items: [tops[1], bottoms[bottoms.length > 1 ? 1 : 0]],
-      });
-    }
-
-    if (clientCapsules.length === 0) {
-      clientCapsules.push(
-        {
-          id: "preview-1",
-          title: "Quiet Luxury Linen & Tailored Trousers",
-          occasion: "Casual",
-          matchScore: 96,
-          isPreview: true,
-          weatherSuitability: `${temp}°C ${cond}`,
-          weatherBadges: ["Breathable", "Lightweight"],
-          weatherExplanation: `Lightweight combination suited to ${temp}°C in ${location?.name || "your city"}.`,
-          description: "Relaxed proportions in warm ivory and soft beige.",
-          stylingNotes: "Effortless daytime poise with clean neutral lines.",
-          itemsPlaceholder: [
-            { name: "Cream Cashmere Top", category: "Tops", color: "Cream" },
-            { name: "Wide-Leg Trousers", category: "Bottoms", color: "Beige" },
-          ],
-        },
-        {
-          id: "preview-2",
-          title: "Architectural Trench & Clean Base",
-          occasion: "Office",
-          matchScore: 94,
-          isPreview: true,
-          weatherSuitability: `${temp}°C Layering`,
-          weatherBadges: ["Layered", "Versatile"],
-          weatherExplanation: isRain
-            ? `Rain-ready layering calibrated for ${temp}°C.`
-            : `Transitional layering suited to ${temp}°C.`,
-          description: "Elevated outerwear structured for weather shifts.",
-          stylingNotes: "Fasten middle button to elongate the vertical line.",
-          itemsPlaceholder: [
-            { name: "Double-Breasted Trench", category: "Outerwear", color: "Mauve" },
-            { name: "Tailored Pant", category: "Bottoms", color: "Charcoal" },
-          ],
-        }
-      );
-    }
-
-    setCapsules(clientCapsules);
   };
 
   useEffect(() => {
@@ -308,18 +202,26 @@ export default function RecommendationsView({
     fetchRecommendations(newLoc);
   };
 
-  const toggleSaveLook = (id) => {
-    setSavedLooks((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  };
-
-  const setFeedback = (id, vote) => {
-    setLookFeedback((prev) => ({
-      ...prev,
-      [id]: prev[id] === vote ? null : vote,
-    }));
+  const sendFeedback = async (capsule, action, currentValue) => {
+    const token = sessionStorage.getItem("token");
+    const nextValue = !currentValue;
+    const response = await fetch(`${API_URL}/recommendations/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ itemIds: capsule.items.map((item) => item._id), action, value: nextValue }),
+    });
+    if (!response.ok) { const body = await response.json().catch(() => ({})); setFeedbackError(body.message || "Could not update this look. Please try again."); return; }
+    setFeedbackError("");
+    const apply = (setter) => setter((prev) => nextValue
+      ? [...prev.filter((outfit) => outfit.outfitKey !== capsule.outfitKey), { outfitKey: capsule.outfitKey, items: capsule.items }]
+      : prev.filter((outfit) => outfit.outfitKey !== capsule.outfitKey));
+    if (action === "saved") {
+      setSavedLooks((prev) => ({ ...prev, [capsule.outfitKey]: nextValue })); apply(setSavedOutfits);
+    } else {
+      setLookFeedback((prev) => ({ ...prev, [capsule.outfitKey]: nextValue ? action : null }));
+      apply(action === "liked" ? setLikedOutfits : setPassedOutfits);
+      if (nextValue) setLookFeedback((prev) => ({ ...prev, [capsule.outfitKey]: action }));
+    }
   };
 
   const filteredCapsules =
@@ -327,24 +229,65 @@ export default function RecommendationsView({
       ? capsules
       : capsules.filter((c) => c.occasion?.toLowerCase() === selectedOccasion.toLowerCase());
 
+  const looksSections = [
+    { id: "liked-looks", title: "Liked Looks", subtitle: "Pieces that feel like you", outfits: likedOutfits, action: "liked", label: "Unlike Look", icon: ThumbsUp, accent: "#5F735B" },
+    { id: "saved-looks", title: "Saved Looks", subtitle: "Your personal style archive", outfits: savedOutfits, action: "saved", label: "Unsave Look", icon: Bookmark, accent: "#D98286" },
+    { id: "passed-looks", title: "Unliked Looks", subtitle: "Your feedback, remembered", outfits: passedOutfits, action: "disliked", label: "Remove Pass", icon: ThumbsDown, accent: "#8A7C79" },
+  ];
+  const activeLooks = looksSections.find((section) => section.id === activeLookSection) || looksSections[0];
+
+  const looksLibrary = (
+    <div className="space-y-8 animate-fade-in">
+      <section className="relative isolate overflow-hidden rounded-[2rem] border border-[#E7C8C8] bg-gradient-to-br from-[#FFFDF8] via-[#F9E9E7] to-[#F3EBDD] p-7 shadow-[0_22px_60px_-34px_rgba(91,57,57,0.35)] sm:p-10">
+        <div className="pointer-events-none absolute -right-10 -top-24 -z-10 h-72 w-72 rounded-full bg-[#F2C5C7]/45 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 -z-10 h-56 w-56 rounded-full bg-[#DDE7D9]/70 blur-3xl" />
+        <div className="flex flex-col justify-between gap-7 md:flex-row md:items-end">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#D98286]/25 bg-white/75 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#B25B60]"><Heart className="h-3.5 w-3.5 fill-current" /> Your style, collected</span>
+            <h1 className="mt-4 font-serif-editorial text-4xl font-semibold tracking-tight text-[#2D2626] sm:text-5xl">Look Book</h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-[#6E615F]">A home for the outfits you love, the ones you want to revisit, and the styles you’ve passed on.</p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {looksSections.map(({ id, title, outfits, icon: Icon, accent }) => <a key={id} href={`#${id}`} className="min-w-[88px] rounded-2xl border border-white/80 bg-white/75 px-3 py-3 text-center shadow-sm backdrop-blur transition hover:-translate-y-1 hover:shadow-md sm:min-w-[108px]"><Icon className="mx-auto h-4 w-4" style={{ color: accent }} /><strong className="mt-1 block font-serif-editorial text-xl text-[#2D2626]">{outfits.length}</strong><span className="text-[9px] font-semibold uppercase tracking-wider text-[#756967]">{title.split(" ")[0]}</span></a>)}
+          </div>
+        </div>
+        <nav aria-label="Look Book collections" className="mt-8 grid grid-cols-1 gap-2 border-t border-[#D8C7C2]/70 pt-5 sm:grid-cols-3">{looksSections.map(({ id, title, outfits, icon: Icon, accent }) => <button key={id} type="button" aria-pressed={activeLookSection === id} onClick={() => setActiveLookSection(id)} className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left transition ${activeLookSection === id ? "border-[#D98286]/55 bg-white shadow-sm" : "border-white/80 bg-white/55 hover:bg-white/90"}`}><span className="flex items-center gap-2.5 text-xs font-semibold text-[#403635]"><Icon className="h-4 w-4" style={{ color: accent }} />{title}</span><span className="rounded-full bg-[#F7F1E4] px-2.5 py-1 text-[10px] font-bold tabular-nums text-[#5B4D4A]">{outfits.length}</span></button>)}</nav>
+      </section>
+
+      {feedbackError && <p role="alert" className="rounded-xl bg-[#F2C5C7]/30 p-3 text-sm text-[#B25B60]">{feedbackError}</p>}
+
+      {(() => { const { id, title, subtitle, outfits, action, label, icon: Icon, accent } = activeLooks; return (
+        <section id={id} key={id} className="scroll-mt-28 overflow-hidden rounded-[1.75rem] border border-[#E5DAD4] bg-white shadow-[0_18px_50px_-38px_rgba(45,38,38,0.48)]">
+          <div className="flex items-center justify-between gap-4 border-b border-[#EEE8E2] bg-gradient-to-r from-[#FCF9F2] to-white px-5 py-5 sm:px-7">
+            <div className="flex items-center gap-3"><span className="flex h-11 w-11 items-center justify-center rounded-2xl" style={{ backgroundColor: `${accent}18`, color: accent }}><Icon className="h-5 w-5" /></span><div><h2 className="font-serif-editorial text-2xl font-semibold text-[#2D2626]">{title}</h2><p className="mt-0.5 text-xs text-[#847673]">{subtitle}</p></div></div>
+            <span className="rounded-full border border-[#E7DFD8] bg-white px-3 py-1.5 text-xs font-semibold tabular-nums text-[#4E4240]">{outfits.length} {outfits.length === 1 ? "look" : "looks"}</span>
+          </div>
+          {outfits.length === 0 ? <div className="flex min-h-44 flex-col items-center justify-center px-6 py-10 text-center"><span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#F8EFDA]" style={{ color: accent }}><Icon className="h-6 w-6" /></span><p className="mt-4 font-serif-editorial text-xl font-semibold text-[#39302F]">Your collection starts with a look</p><p className="mt-1 max-w-sm text-xs leading-5 text-[#817572]">Visit AI Styling and choose a look to see it saved here.</p></div> : <div className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 sm:p-6 xl:grid-cols-3">{outfits.map((outfit, index) => <article key={outfit.outfitKey} className="group overflow-hidden rounded-2xl border border-[#E9E0D9] bg-[#FFFEFC] transition duration-300 hover:-translate-y-1 hover:border-[#D98286]/50 hover:shadow-[0_18px_38px_-24px_rgba(75,48,48,0.38)]" style={{ animationDelay: `${index * 45}ms` }}><div className="grid grid-cols-2 gap-1 bg-[#F7F1E4] p-1">{outfit.items?.filter(Boolean).map((item) => <div key={item._id} className="relative aspect-[4/4.5] overflow-hidden rounded-xl bg-[#EEE6DC]">{item.imageUrl ? <img src={item.imageUrl} alt={item.name || item.category} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-xs text-[#756967]">{item.category}</div>}<span className="absolute bottom-2 left-2 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold text-[#403635] shadow-sm">{item.category}</span></div>)}</div><div className="p-4"><p className="font-serif-editorial text-lg font-semibold leading-snug text-[#302827]">{outfit.items?.filter(Boolean).map((item) => item.name).join(" · ") || "Saved outfit"}</p><div className="mt-2 flex flex-wrap gap-1.5">{[...new Set(outfit.items?.flatMap((item) => [item.color, ...(Array.isArray(item.occasion) ? item.occasion : item.occasion ? [item.occasion] : []), ...(item.styleTags || [])]).filter(Boolean) || [])].slice(0, 4).map((tag) => <span key={tag} className="rounded-full bg-[#F5F0E9] px-2.5 py-1 text-[10px] font-medium text-[#766A66]">{tag}</span>)}</div><button type="button" onClick={() => sendFeedback({ ...outfit, items: outfit.items }, action, true)} className="mt-4 inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition hover:bg-[#FCF9F2]" style={{ borderColor: `${accent}55`, color: accent }}>{action === "liked" ? <ThumbsDown className="h-3.5 w-3.5" /> : action === "saved" ? <Bookmark className="h-3.5 w-3.5" /> : <Check className="h-3.5 w-3.5" />}{label}</button></div></article>)}</div>}
+        </section>
+      ); })()}
+    </div>
+  );
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#E8DED3] border-t-[#242323]" />
-        <p className="mt-4 font-serif-editorial text-xl text-[#242323]">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#F2C5C7] border-t-[#D98286]" />
+        <p className="mt-4 font-serif-editorial text-xl text-[#2D2626]">
           Curating weather-matched outfits...
         </p>
       </div>
     );
   }
 
+  if (viewMode === "looks") return looksLibrary;
+
   return (
     <div className="space-y-8 animate-fade-in">
       {/* Compact Atmospheric Context Strip */}
-      <section className="rounded-3xl border border-[#E5DBD0] bg-white p-5 sm:p-6 shadow-xs">
+      <section className="editorial-card rounded-3xl p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#F6ECEC] text-[#C98F91]">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl gradient-ivory-blush border border-[#DADDE2]/80 text-[#D98286]">
               <WeatherConditionIcon
                 iconName={weather?.icon}
                 condition={weather?.condition}
@@ -354,50 +297,50 @@ export default function RecommendationsView({
 
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#242323]">
-                  <MapPin className="h-3.5 w-3.5 text-[#C98F91]" />
-                  {location?.displayName || location?.name || "Paris"}
+                <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[#2D2626]">
+                  <MapPin className="h-3.5 w-3.5 text-[#D98286]" />
+                        {location?.displayName || location?.name || "Your location"}
                 </span>
-                <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#6C765E]">
-                  {weather?.condition || "Live"}
+                <span className="badge-sage rounded-full px-2.5 py-0.5 text-[10px] font-semibold">
+                  {weather?.condition || (weather?.unavailable ? "Weather unavailable" : "Weather not selected")}
                 </span>
               </div>
 
               <div className="flex items-baseline gap-2.5 mt-1">
-                <span className="font-serif-editorial text-3xl font-semibold text-[#242323]">
-                  {weather ? `${Math.round(weather.temperature)}°C` : "21°C"}
+                <span className="font-serif-editorial text-3xl font-semibold text-[#2D2626] tabular-nums">
+                  {Number.isFinite(Number(weather?.temperature)) ? `${Math.round(weather.temperature)}°C` : "—"}
                 </span>
-                <span className="text-xs text-[#6B6562]">
-                  Feels {weather ? `${Math.round(weather.feelsLike ?? weather.temperature)}°C` : "21°C"}
+                <span className="text-xs text-[#6E615F] tabular-nums">
+                  {Number.isFinite(Number(weather?.feelsLike ?? weather?.temperature)) ? `Feels ${Math.round(weather.feelsLike ?? weather.temperature)}°C` : "Current conditions unavailable"}
                 </span>
               </div>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-3 rounded-full border border-[#E5DBD0] bg-[#FDFBF8] px-4 py-2 text-xs text-[#6B6562]">
+            <div className="flex items-center gap-3 rounded-full border border-[#DADDE2] bg-[#FCF9F2] px-4 py-2 text-xs text-[#6E615F] tabular-nums">
               <span className="inline-flex items-center gap-1">
-                <Droplets className="h-3.5 w-3.5 text-[#A5AD98]" />
-                <strong className="text-[#242323]">{weather?.humidity ?? 55}%</strong>
+                <Droplets className="h-3.5 w-3.5 text-[#D98286]" />
+                <strong className="text-[#2D2626]">{weather?.humidity ?? "—"}{weather?.humidity != null ? "%" : ""}</strong>
               </span>
-              <span className="text-[#D6C8B9]">•</span>
+              <span className="text-[#DADDE2]">•</span>
               <span className="inline-flex items-center gap-1">
-                <Wind className="h-3.5 w-3.5 text-[#A5AD98]" />
-                <strong className="text-[#242323]">{weather?.windSpeed ?? 12} km/h</strong>
+                <Wind className="h-3.5 w-3.5 text-[#5F735B]" />
+                <strong className="text-[#2D2626]">{weather?.windSpeed ?? "—"}{weather?.windSpeed != null ? " km/h" : ""}</strong>
               </span>
-              <span className="text-[#D6C8B9]">•</span>
+              <span className="text-[#DADDE2]">•</span>
               <span className="inline-flex items-center gap-1">
-                <Umbrella className="h-3.5 w-3.5 text-[#A5AD98]" />
-                <strong className="text-[#242323]">{weather?.rainProbability ?? 10}%</strong>
+                <Umbrella className="h-3.5 w-3.5 text-[#D98286]" />
+                <strong className="text-[#2D2626]">{weather?.rainProbability ?? "—"}{weather?.rainProbability != null ? "%" : ""}</strong>
               </span>
             </div>
 
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#D6C8B9] bg-white px-4 py-2 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F2ECE4]"
+              className="btn-outline-ivory inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs"
             >
-              <MapPin className="h-3.5 w-3.5 text-[#C98F91]" />
+              <MapPin className="h-3.5 w-3.5 text-[#D98286]" />
               <span>Change City</span>
             </button>
           </div>
@@ -405,23 +348,23 @@ export default function RecommendationsView({
       </section>
 
       {/* AI Styling Header & Occasion Filter */}
-      <section className="rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-8 shadow-xs">
+      <section className="editorial-card rounded-3xl p-6 sm:p-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#A77B85]">
-              <Sparkles className="h-3.5 w-3.5 text-[#C5A46D]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D98286]">
+              <Sparkles className="h-3.5 w-3.5 text-[#D98286]" />
               AI Outfit Studio
             </span>
-            <h2 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
+            <h2 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#2D2626]">
               Curated Outfit Pairings
             </h2>
-            <p className="text-xs text-[#6B6562]">
+            <p className="text-xs text-[#6E615F]">
               Ranked for{" "}
-              <strong className="text-[#242323]">
+              <strong className="text-[#2D2626]">
                 {location?.displayName || location?.name || "your city"}
               </strong>{" "}
               at{" "}
-              <strong className="text-[#242323]">
+              <strong className="text-[#2D2626] tabular-nums">
                 {weather ? `${Math.round(weather.temperature)}°C` : "ambient climate"}
               </strong>
               .
@@ -433,9 +376,9 @@ export default function RecommendationsView({
               type="button"
               onClick={handleRefreshLooks}
               disabled={curating}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6C8B9] bg-[#FDFBF8] px-5 py-2.5 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F2ECE4] disabled:opacity-50"
+              className="btn-outline-ivory inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 text-[#C98F91] ${curating ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#D98286] ${curating ? "animate-spin" : ""}`} />
               <span>{curating ? "Refreshing..." : "Refresh Looks"}</span>
             </button>
 
@@ -443,19 +386,19 @@ export default function RecommendationsView({
               <button
                 type="button"
                 onClick={onOpenWardrobe}
-                className="inline-flex items-center gap-2 rounded-full bg-[#242323] px-5 py-2.5 text-xs font-semibold text-[#F8F5F0] transition hover:bg-[#3A3737]"
+                className="btn-espresso inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs"
               >
-                <Shirt className="h-3.5 w-3.5 text-[#C5A46D]" />
-                <span>Closet ({wardrobe.length})</span>
+                <Shirt className="h-3.5 w-3.5 text-[#F3ACA6]" />
+                <span className="tabular-nums">Closet ({wardrobe.length})</span>
               </button>
             )}
           </div>
         </div>
 
         {/* Occasion Pills */}
-        <div className="mt-7 pt-5 border-t border-[#E5DBD0] flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs font-semibold text-[#242323]">
-            <SlidersHorizontal className="h-3.5 w-3.5 text-[#6C765E]" />
+        <div className="mt-7 pt-5 border-t border-[#DADDE2] flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#2D2626]">
+            <SlidersHorizontal className="h-3.5 w-3.5 text-[#5F735B]" />
             <span>Occasion</span>
           </div>
 
@@ -465,10 +408,10 @@ export default function RecommendationsView({
                 key={occ}
                 type="button"
                 onClick={() => setSelectedOccasion(occ)}
-                className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                className={`rounded-full px-4 py-1.5 text-xs font-semibold transition-all duration-200 ${
                   selectedOccasion === occ
-                    ? "bg-[#242323] text-[#F8F5F0] shadow-xs"
-                    : "border border-[#E5DBD0] bg-[#FDFBF8] text-[#6B6562] hover:border-[#C98F91] hover:text-[#242323]"
+                    ? "bg-[#D98286] text-white shadow-[0_8px_18px_-8px_rgba(217,130,134,0.65)]"
+                    : "border border-[#DADDE2] bg-[#FCF9F2] text-[#6E615F] hover:border-[#D98286] hover:bg-[#F8EFDA] hover:text-[#2D2626]"
                 }`}
               >
                 {occ}
@@ -478,11 +421,19 @@ export default function RecommendationsView({
         </div>
       </section>
 
+      {!profile && (
+        <section className="rounded-2xl border border-[#D98286]/25 bg-[#F2C5C7]/20 p-4 text-sm text-[#4E4240]">
+          Add your Style Profile for recommendations grounded in your personal preferences.
+          {onOpenStyleProfile && <button type="button" onClick={onOpenStyleProfile} className="ml-2 font-semibold text-[#B25B60] underline">Set up profile</button>}
+        </section>
+      )}
+
       {/* Outfit Cards Grid */}
+      {feedbackError && <p role="alert" className="rounded-xl bg-[#F2C5C7]/30 p-3 text-sm text-[#B25B60]">{feedbackError}</p>}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-7">
         {filteredCapsules.map((capsule) => {
-          const isSaved = !!savedLooks[capsule.id];
-          const vote = lookFeedback[capsule.id] || null;
+          const isSaved = !!savedLooks[capsule.outfitKey];
+          const vote = lookFeedback[capsule.outfitKey] || null;
 
           return (
             <article
@@ -496,49 +447,49 @@ export default function RecommendationsView({
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-[#F6ECEC] px-2.5 py-0.5 text-[11px] font-semibold text-[#A77B85]">
+                      <span className="badge-soft-pink rounded-full px-2.5 py-0.5 text-[11px] font-semibold">
                         {capsule.occasion}
                       </span>
-                      <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[11px] font-semibold text-[#6C765E]">
-                        {capsule.matchScore}% Match
+                      <span className="badge-sage rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                        {capsule.styleMatch}% Style Match
                       </span>
-                      {capsule.weatherSuitability && (
-                        <span className="rounded-full border border-[#E5DBD0] bg-[#FDFBF8] px-2.5 py-0.5 text-[10px] font-medium text-[#242323]">
-                          {capsule.weatherSuitability}
+                      {capsule.coordinationMatch != null && (
+                        <span className="badge-ivory rounded-full px-2.5 py-0.5 text-[10px] font-medium tabular-nums">
+                          Pairing {capsule.coordinationMatch}%
                         </span>
                       )}
-                      {capsule.isPreview && (
-                        <span className="rounded-full bg-[#F7F1E6] px-2.5 py-0.5 text-[10px] font-semibold text-[#8A6D3B]">
-                          Preview
+                      {capsule.weatherSuitability && (
+                        <span className="badge-ivory rounded-full px-2.5 py-0.5 text-[10px] font-medium">
+                        Weather {capsule.weatherSuitability}%
                         </span>
                       )}
                     </div>
 
-                    <h3 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
+                    <h3 className="font-serif-editorial text-2xl font-semibold text-[#2D2626]">
                       {capsule.title}
                     </h3>
                   </div>
 
                   {/* Compatibility Circle */}
-                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8]">
-                    <span className="font-serif-editorial text-lg font-bold text-[#242323] leading-none">
-                      {capsule.matchScore}
+                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl border border-[#DADDE2] gradient-ivory-blush shadow-2xs">
+                    <span className="font-serif-editorial text-lg font-bold text-[#2D2626] leading-none tabular-nums">
+                      {capsule.styleMatch}
                     </span>
-                    <span className="text-[9px] font-semibold uppercase text-[#C5A46D]">
-                      Fit%
+                    <span className="text-[9px] font-semibold uppercase text-[#D98286]">
+                      Style%
                     </span>
                   </div>
                 </div>
 
                 {/* Visual Garment Strip */}
-                <div className="mb-5 rounded-2xl border border-[#E5DBD0] bg-[#F8F5F0] p-4">
-                  <div className="flex items-center justify-between mb-3 text-[11px] font-semibold text-[#242323]">
+                <div className="mb-5 rounded-2xl border border-[#DADDE2] bg-[#FCF9F2] p-4">
+                  <div className="flex items-center justify-between mb-3 text-[11px] font-semibold text-[#2D2626]">
                     <span className="inline-flex items-center gap-1.5">
-                      <Layers className="h-3.5 w-3.5 text-[#C98F91]" />
-                      Pieces ({capsule.items?.length || capsule.itemsPlaceholder?.length})
+                      <Layers className="h-3.5 w-3.5 text-[#D98286]" />
+                      Pieces ({capsule.items?.length || 0})
                     </span>
-                    <span className="text-[#6C765E]">
-                      {capsule.isPreview ? "Sample Edit" : "Your Closet"}
+                    <span className="text-[#5F735B]">
+                      Your Closet
                     </span>
                   </div>
 
@@ -547,10 +498,10 @@ export default function RecommendationsView({
                       ? capsule.items.map((item, idx) => (
                           <div
                             key={item._id || idx}
-                            className="group/item overflow-hidden rounded-xl border border-[#E5DBD0] bg-white p-2 text-center transition hover:border-[#C98F91]"
+                            className="group/item overflow-hidden rounded-xl border border-[#DADDE2] bg-white p-2 text-center transition-all duration-250 hover:border-[#D98286] hover:shadow-xs"
                           >
                             {item.imageUrl ? (
-                              <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F2ECE4] mb-2">
+                              <div className="aspect-[3/4] w-full overflow-hidden rounded-lg bg-[#F8EFDA] mb-2">
                                 <img
                                   src={item.imageUrl}
                                   alt={item.name}
@@ -558,34 +509,19 @@ export default function RecommendationsView({
                                 />
                               </div>
                             ) : (
-                              <div className="flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-[#F2ECE4] text-xs text-[#6B6562] mb-2">
+                              <div className="flex aspect-[3/4] w-full items-center justify-center rounded-lg bg-[#F8EFDA] text-xs text-[#6E615F] mb-2">
                                 {item.category}
                               </div>
                             )}
-                            <p className="text-xs font-semibold text-[#242323] truncate">
+                            <p className="text-xs font-semibold text-[#2D2626] truncate">
                               {item.name}
                             </p>
-                            <span className="text-[10px] font-medium text-[#6C765E]">
+                            <span className="text-[10px] font-medium text-[#5F735B]">
                               {item.category}
                             </span>
                           </div>
                         ))
-                      : capsule.itemsPlaceholder?.map((p, idx) => (
-                          <div
-                            key={idx}
-                            className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D6C8B9] bg-white p-4 text-center min-h-[110px]"
-                          >
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#C5A46D] mb-1">
-                              {p.category}
-                            </span>
-                            <span className="text-xs font-semibold text-[#242323]">
-                              {p.name}
-                            </span>
-                            <span className="text-[10px] text-[#6B6562] mt-0.5">
-                              {p.color}
-                            </span>
-                          </div>
-                        ))}
+                      : null}
                   </div>
                 </div>
 
@@ -596,9 +532,9 @@ export default function RecommendationsView({
                       {capsule.weatherBadges.map((badge, idx) => (
                         <span
                           key={idx}
-                          className="inline-flex items-center gap-1 rounded-full bg-[#F2ECE4] px-2.5 py-0.5 text-[10px] font-semibold text-[#242323]"
+                          className="inline-flex items-center gap-1 rounded-full bg-[#F8EFDA] border border-[#DADDE2]/70 px-2.5 py-0.5 text-[10px] font-semibold text-[#2D2626]"
                         >
-                          <Check className="h-2.5 w-2.5 text-[#6C765E]" />
+                          <Check className="h-2.5 w-2.5 text-[#5F735B]" />
                           {badge}
                         </span>
                       ))}
@@ -606,36 +542,52 @@ export default function RecommendationsView({
                   )}
 
                   {capsule.weatherExplanation && (
-                    <div className="rounded-2xl border border-[#C98F91]/25 bg-[#F6ECEC]/55 p-3.5 text-xs text-[#242323]">
-                      <span className="font-semibold text-[#A77B85] block mb-0.5">
+                    <div className="rounded-2xl border border-[#D98286]/25 bg-[#F2C5C7]/25 p-3.5 text-xs text-[#2D2626]">
+                      <span className="font-semibold text-[#B25B60] block mb-0.5">
                         Weather Fit
                       </span>
-                      <p className="leading-relaxed text-[#6B6562]">
+                      <p className="leading-relaxed text-[#4E4240]">
                         {capsule.weatherExplanation}
                       </p>
                     </div>
                   )}
 
-                  <div className="rounded-2xl border border-[#A5AD98]/30 bg-[#EFF2EC]/55 p-3.5 text-xs text-[#242323]">
-                    <span className="font-semibold text-[#6C765E] block mb-0.5">
+                  <div className="rounded-2xl border border-[#5F735B]/20 bg-white p-3.5 text-xs text-[#2D2626]">
+                    <span className="font-semibold text-[#5F735B] block mb-0.5">Weather Suitability · {capsule.weatherSuitability == null ? "Unavailable" : `${capsule.weatherSuitability}%`}</span>
+                    <span className="text-[#4E4240]">This measure is separate from the {capsule.styleMatch}% style preference match.</span>
+                  </div>
+                  <p className="text-xs leading-relaxed text-[#4E4240]">{capsule.explanation}</p>
+
+                  <div className="rounded-2xl border border-[#5F735B]/20 bg-[#EEF3EC]/70 p-3.5 text-xs text-[#2D2626]">
+                    <span className="font-semibold text-[#5F735B] block mb-0.5">
                       Styling Tip
                     </span>
-                    <span className="text-[#6B6562]">{capsule.stylingNotes}</span>
+                    <span className="text-[#4E4240]">{capsule.stylingNotes}</span>
                   </div>
                 </div>
               </div>
 
               {/* Interactive Feedback Bar: Like / Dislike / Save */}
-              <div className="mt-6 pt-4 border-t border-[#E5DBD0] flex items-center justify-between gap-3">
+              {onAskMuse && (
+                <button
+                  type="button"
+                  onClick={() => onAskMuse(capsule, selectedOccasion)}
+                  className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#D98286]/45 bg-[#F2C5C7]/20 px-4 py-2 text-xs font-semibold text-[#8F4D52] transition hover:border-[#D98286] hover:bg-[#F2C5C7]/40"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" /> Ask Muse about this look
+                </button>
+              )}
+
+              <div className="mt-6 pt-4 border-t border-[#DADDE2] flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setFeedback(capsule.id, "liked")}
+                    onClick={() => sendFeedback(capsule, "liked", vote === "liked")}
                     aria-label="Like outfit"
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                       vote === "liked"
-                        ? "border-[#A5AD98] bg-[#EFF2EC] text-[#6C765E]"
-                        : "border-[#E5DBD0] bg-white text-[#6B6562] hover:border-[#A5AD98] hover:text-[#242323]"
+                        ? "border-[#5F735B]/45 bg-[#EEF3EC] text-[#5F735B]"
+                        : "border-[#DADDE2] bg-white text-[#6E615F] hover:border-[#5F735B]/50 hover:text-[#2D2626]"
                     }`}
                   >
                     <ThumbsUp className="h-3.5 w-3.5" />
@@ -644,12 +596,12 @@ export default function RecommendationsView({
 
                   <button
                     type="button"
-                    onClick={() => setFeedback(capsule.id, "disliked")}
+                    onClick={() => sendFeedback(capsule, "disliked", vote === "disliked")}
                     aria-label="Dislike outfit"
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition active:scale-95 ${
                       vote === "disliked"
-                        ? "border-[#C98F91] bg-[#F6ECEC] text-[#A77B85]"
-                        : "border-[#E5DBD0] bg-white text-[#6B6562] hover:border-[#C98F91] hover:text-[#242323]"
+                        ? "border-[#D98286] bg-[#F2C5C7]/45 text-[#B25B60]"
+                        : "border-[#DADDE2] bg-white text-[#6E615F] hover:border-[#D98286] hover:text-[#2D2626]"
                     }`}
                   >
                     <ThumbsDown className="h-3.5 w-3.5" />
@@ -659,16 +611,16 @@ export default function RecommendationsView({
 
                 <button
                   type="button"
-                  onClick={() => toggleSaveLook(capsule.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition ${
+                  onClick={() => sendFeedback(capsule, "saved", isSaved)}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition active:scale-95 ${
                     isSaved
-                      ? "bg-[#242323] text-[#F8F5F0]"
-                      : "border border-[#D6C8B9] bg-white text-[#242323] hover:border-[#C98F91] hover:bg-[#F6ECEC]/60"
+                      ? "bg-[#2D2626] text-[#F7F1E4] shadow-xs"
+                      : "border border-[#DADDE2] bg-white text-[#2D2626] hover:border-[#D98286] hover:bg-[#F2C5C7]/35"
                   }`}
                 >
                   <Bookmark
                     className={`h-3.5 w-3.5 ${
-                      isSaved ? "fill-[#C5A46D] text-[#C5A46D]" : "text-[#C98F91]"
+                      isSaved ? "fill-[#F3ACA6] text-[#F3ACA6]" : "text-[#D98286]"
                     }`}
                   />
                   <span>{isSaved ? "Saved" : "Save Look"}</span>
@@ -679,23 +631,40 @@ export default function RecommendationsView({
         })}
       </section>
 
+      {gapSuggestions.length > 0 && (
+        <section className="rounded-3xl border border-[#5F735B]/20 bg-[#EEF3EC]/70 p-6">
+          <h3 className="font-serif-editorial text-xl font-semibold text-[#2D2626]">Optional styling possibilities</h3>
+          <ul className="mt-2 space-y-1 text-sm text-[#4E4240]">
+            {gapSuggestions.map((suggestion) => <li key={suggestion}>{suggestion}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {filteredCapsules.length === 0 && (
+        <section className="editorial-card rounded-3xl p-8 text-center">
+          <h3 className="font-serif-editorial text-2xl font-semibold text-[#2D2626]">Your wardrobe is ready for a fresh combination</h3>
+          <p className="mt-2 text-sm text-[#6E615F]">Add a few clothing pieces to your wardrobe and OutfitMuse will build recommendations from what you own.</p>
+          {onOpenWardrobe && <button type="button" onClick={onOpenWardrobe} className="btn-primary mt-5 rounded-full px-6 py-2.5 text-xs">Open Wardrobe</button>}
+        </section>
+      )}
+
       {/* Wardrobe Expansion Callout */}
       {wardrobe.length < 4 && (
-        <section className="rounded-3xl border border-dashed border-[#C98F91]/60 bg-[#F6ECEC]/40 p-8 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#242323] text-[#C5A46D]">
+        <section className="rounded-3xl border border-dashed border-[#D98286]/60 bg-[#F2C5C7]/20 p-8 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full gradient-pastel-rose text-white shadow-sm">
             <Shirt className="h-5 w-5" />
           </div>
-          <h4 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
-            Expand Your Capsule Possibilities
+          <h4 className="font-serif-editorial text-2xl font-semibold text-[#2D2626]">
+            Explore more styling possibilities whenever you’re ready
           </h4>
-          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#6B6562] mt-1.5 mb-5">
-            You have <strong className="text-[#242323]">{wardrobe.length}</strong> pieces. Add tops, bottoms, and outerwear for personalized AI outfits.
+          <p className="mx-auto max-w-md text-xs leading-relaxed text-[#6E615F] mt-1.5 mb-5">
+            A few more wardrobe pieces can open up fresh combinations from the clothes you love.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={onOpenWardrobe}
-              className="rounded-full bg-[#242323] px-6 py-2.5 text-xs font-semibold text-[#F8F5F0] shadow-xs transition hover:bg-[#3A3737]"
+              className="btn-primary rounded-full px-6 py-2.5 text-xs"
             >
               Add Pieces →
             </button>
@@ -703,7 +672,7 @@ export default function RecommendationsView({
               <button
                 type="button"
                 onClick={onOpenStyleProfile}
-                className="rounded-full border border-[#D6C8B9] bg-white px-5 py-2.5 text-xs font-semibold text-[#242323] transition hover:bg-[#F2ECE4]"
+                className="btn-outline-ivory rounded-full px-5 py-2.5 text-xs"
               >
                 Review Style Profile
               </button>
