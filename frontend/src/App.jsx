@@ -10,6 +10,10 @@ import WardrobePreview from "./Wardrobe";
 import RecommendationsView from "./components/RecommendationsView";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import MuseChat from "./components/MuseChat";
+import MuseChatBoundary from "./components/MuseChatBoundary";
+import { FeedbackCenter, MyReports } from "./components/FeedbackCenter";
+import AnnouncementBanner from "./components/AnnouncementBanner";
 import {
   getCachedLocation,
   setCachedLocation,
@@ -46,6 +50,13 @@ const getStoredAdmin = () => {
 export default function App() {
   const [user, setUser] = useState(getStoredUser);
   const [admin, setAdmin] = useState(getStoredAdmin);
+  const [museRecommendation, setMuseRecommendation] = useState(null);
+  const [museOpenSignal, setMuseOpenSignal] = useState(0);
+
+  const openMuseForOutfit = (capsule, requestedOccasion) => {
+    setMuseRecommendation(capsule ? { outfitKey: capsule.outfitKey, occasion: requestedOccasion || "All" } : null);
+    setMuseOpenSignal((value) => value + 1);
+  };
 
   // Geo-Contextual Smart Styling State
   const [currentLocation, setCurrentLocation] = useState(getCachedLocation);
@@ -97,7 +108,8 @@ export default function App() {
     }
 
     if (sessionStorage.getItem("token")) {
-      checkProfileStatus();
+      const timer = window.setTimeout(() => { void checkProfileStatus(); }, 0);
+      return () => window.clearTimeout(timer);
     }
   }, []);
 
@@ -112,31 +124,29 @@ export default function App() {
         lat: targetLoc?.lat,
         lon: targetLoc?.lon,
         city: targetLoc?.name,
+        name: targetLoc?.name,
+        country: targetLoc?.country,
+        state: targetLoc?.state,
       });
       setWeatherData(data);
       if (data.location) {
-        setCurrentLocation(data.location);
-        setCachedLocation(data.location);
+        const apiLocationName = data.location.name;
+        const locationName = apiLocationName && apiLocationName !== "Selected Location"
+          ? apiLocationName
+          : targetLoc?.name;
+        const resolvedLocation = {
+          ...targetLoc,
+          ...data.location,
+          name: locationName || data.location.name,
+          displayName: targetLoc?.displayName || data.location.displayName,
+        };
+        setCurrentLocation(resolvedLocation);
+        setCachedLocation(resolvedLocation);
       }
     } catch (err) {
       console.warn("Weather load error, using resilient fallback context:", err.message);
       setWeatherError(err.message || "Failed to load real-time weather");
-      // Provide resilient fallback context so recommendations never break
-      setWeatherData({
-        location: targetLoc,
-        weather: {
-          temperature: 20,
-          feelsLike: 20,
-          condition: "Mild & Luminous",
-          conditionCategory: "clear",
-          thermalCategory: "mild",
-          description: "Pleasant seasonal conditions",
-          icon: "sun",
-          humidity: 50,
-          windSpeed: 10,
-          rainProbability: 10,
-        },
-      });
+      setWeatherData(null);
     } finally {
       setWeatherLoading(false);
     }
@@ -166,6 +176,7 @@ export default function App() {
 
   // Handle Location Selection
   const handleSelectLocation = async (newLoc) => {
+    setWeatherData(null);
     setCurrentLocation(newLoc);
     setCachedLocation(newLoc);
     if (user) {
@@ -186,6 +197,7 @@ export default function App() {
         lon: coords.lon,
         isDetected: true,
       };
+      setWeatherData(null);
       setCurrentLocation(detectedLoc);
       setCachedLocation(detectedLoc);
       if (user) {
@@ -331,6 +343,7 @@ export default function App() {
           key={page}
           className="mx-auto w-full max-w-7xl flex-1 px-5 sm:px-8 lg:px-12 py-8 lg:py-10 animate-page-enter"
         >
+          {page === "userDashboard" && <AnnouncementBanner />}
           {page === "userDashboard" && (
             <Dashboard
               user={user}
@@ -357,11 +370,23 @@ export default function App() {
 
           {page === "recommendations" && (
             <RecommendationsView
+              onAskMuse={openMuseForOutfit}
               onOpenWardrobe={() => navigateTo("wardrobe")}
               onOpenStyleProfile={() => navigateTo("styleProfile")}
               weatherData={weatherData}
               currentLocation={currentLocation}
               onRefreshWeather={() => loadWeather(currentLocation)}
+              onSelectLocation={handleSelectLocation}
+            />
+          )}
+
+          {page === "looks" && (
+            <RecommendationsView
+              viewMode="looks"
+              onOpenWardrobe={() => navigateTo("wardrobe")}
+              onOpenStyleProfile={() => navigateTo("styleProfile")}
+              weatherData={weatherData}
+              currentLocation={currentLocation}
               onSelectLocation={handleSelectLocation}
             />
           )}
@@ -373,10 +398,16 @@ export default function App() {
               onBackToDashboard={() => navigateTo("userDashboard")}
             />
           )}
+
+          {page === "feedback" && <FeedbackCenter />}
+          {page === "reports" && <MyReports />}
         </main>
 
         {/* Consistent Reusable Editorial Footer */}
         <Footer onNavigate={navigateTo} variant="full" />
+        <MuseChatBoundary>
+          <MuseChat recommendation={museRecommendation} openSignal={museOpenSignal} onClearRecommendation={() => setMuseRecommendation(null)} />
+        </MuseChatBoundary>
       </div>
     );
   }

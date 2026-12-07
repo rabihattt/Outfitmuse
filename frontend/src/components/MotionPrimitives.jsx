@@ -23,7 +23,7 @@ export function RevealSection({ children, className = "", delayMs = 0 }) {
           }
         });
       },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.06, rootMargin: "0px 0px -16px 0px" }
     );
 
     observer.observe(node);
@@ -34,7 +34,7 @@ export function RevealSection({ children, className = "", delayMs = 0 }) {
     <div
       ref={ref}
       style={delayMs ? { transitionDelay: `${delayMs}ms` } : undefined}
-      className={`transition-all duration-700 ease-out will-change-transform ${
+      className={`transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-5"
       } ${className}`}
     >

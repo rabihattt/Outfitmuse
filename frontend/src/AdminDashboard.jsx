@@ -1,382 +1,96 @@
-import { useState } from "react";
-import {
-  Users,
-  Shirt,
-  Layers,
-  Activity,
-  LogOut,
-  Search,
-  CheckCircle2,
-  Clock,
-  FolderTree,
-  ShieldCheck,
-} from "lucide-react";
-import Footer from "./components/Footer";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, Archive, BarChart3, Bell, Check, ChevronLeft, ChevronRight, CircleAlert, ClipboardList, Download, FileText, LayoutDashboard, LogOut, Megaphone, Search, ShieldCheck, Shirt, Users, X } from "lucide-react";
+import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+
+const API = "http://localhost:5000/api/admin";
+const PINK = "#D98286", SAGE = "#5F735B", GOLD = "#C9A76B";
+const nav = [
+  ["overview", "Overview", LayoutDashboard], ["users", "User Management", Users],
+  ["feedback", "Feedback & Reports", ClipboardList], ["analytics", "Analytics", BarChart3],
+  ["activity", "Activity Logs", Activity], ["health", "System Health", ShieldCheck],
+  ["announcements", "Announcements", Megaphone], ["exports", "Report Exports", Download]
+];
+const ranges = [["7d","Last 7 Days"],["30d","Last 30 Days"],["6m","Last 6 Months"],["12m","Last 12 Months"],["all","All Time"]];
+
+async function request(path, options = {}) {
+  const response = await fetch(`${API}${path}`, { ...options, headers: { Authorization: `Bearer ${sessionStorage.getItem("adminToken")}`, ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...options.headers } });
+  const contentType = response.headers.get("content-type") || "";
+  if (!response.ok) { const data = contentType.includes("json") ? await response.json() : {}; throw new Error(data.message || "Request failed."); }
+  return contentType.includes("json") ? response.json() : response.blob();
+}
+function fmtDate(value) { return value ? new Date(value).toLocaleDateString() : "—"; }
+function Card({ label, value, icon: Icon, detail, alert = false }) { return <article className="rounded-2xl border border-[#E6DFD6] bg-white p-5 shadow-sm"><div className="flex items-start justify-between"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-[#80736D]">{label}</p><span className={`rounded-xl p-2 ${alert ? "bg-[#FFF0EC] text-[#B25B60]" : "bg-[#F8EFDA] text-[#8F7770]"}`}><Icon className="h-4 w-4"/></span></div><p className="mt-3 font-serif-editorial text-3xl font-semibold tabular-nums text-[#2D2626]">{value ?? "—"}</p>{detail&&<p className="mt-1 text-[11px] text-[#80736D]">{detail}</p>}</article>; }
+function Panel({ title, detail, children, action }) { return <section className="rounded-3xl border border-[#E6DFD6] bg-white p-5 sm:p-6 shadow-sm"><div className="mb-5 flex flex-wrap items-start justify-between gap-3 border-b border-[#F0EAE2] pb-4"><div><h2 className="font-serif-editorial text-xl font-semibold">{title}</h2>{detail&&<p className="mt-1 text-xs text-[#80736D]">{detail}</p>}</div>{action}</div>{children}</section>; }
+function ChartBox({ title, detail, children }) { return <Panel title={title} detail={detail}><div className="h-64 w-full">{children}</div></Panel>; }
+function Empty({ children = "No records to show yet." }) { return <div className="rounded-2xl border border-dashed border-[#DADDE2] p-8 text-center text-sm text-[#80736D]">{children}</div>; }
+function Pager({ pagination, onPage }) { if (!pagination || pagination.pages < 2) return null; return <div className="flex items-center justify-between border-t border-[#F0EAE2] pt-3 text-xs text-[#80736D]"><span>Page {pagination.page} of {pagination.pages} · {pagination.total} records</span><div className="flex gap-2"><button disabled={pagination.page<=1} onClick={()=>onPage(pagination.page-1)} className="rounded-full border p-2 disabled:opacity-40"><ChevronLeft className="h-4 w-4"/></button><button disabled={pagination.page>=pagination.pages} onClick={()=>onPage(pagination.page+1)} className="rounded-full border p-2 disabled:opacity-40"><ChevronRight className="h-4 w-4"/></button></div></div>; }
 
 export default function AdminDashboard({ admin, onLogout }) {
-  const [activeTab, setActiveTab] = useState("overview");
-  const [userSearch, setUserSearch] = useState("");
+  const [view,setView]=useState("overview"), [error,setError]=useState(""), [busy,setBusy]=useState(false), [overview,setOverview]=useState(null);
+  const [users,setUsers]=useState([]), [userPage,setUserPage]=useState(1), [userPagination,setUserPagination]=useState(null), [userSearch,setUserSearch]=useState(""), [userStatus,setUserStatus]=useState(""), [userSort,setUserSort]=useState("newest"), [userStart,setUserStart]=useState(""), [userEnd,setUserEnd]=useState(""), [userDetail,setUserDetail]=useState(null);
+  const [reports,setReports]=useState([]), [reportSummary,setReportSummary]=useState(null), [reportPage,setReportPage]=useState(1), [reportPagination,setReportPagination]=useState(null), [reportSearch,setReportSearch]=useState(""), [reportCategory,setReportCategory]=useState(""), [reportStatus,setReportStatus]=useState(""), [reportPriority,setReportPriority]=useState(""), [reportSort,setReportSort]=useState("newest"), [reportDetail,setReportDetail]=useState(null), [archived,setArchived]=useState(false);
+  const [range,setRange]=useState("30d"), [analytics,setAnalytics]=useState(null), [activity,setActivity]=useState([]), [activityPage,setActivityPage]=useState(1), [activityPagination,setActivityPagination]=useState(null), [activityType,setActivityType]=useState(""), [activitySearch,setActivitySearch]=useState(""), [health,setHealth]=useState(null);
+  const [announcements,setAnnouncements]=useState([]), [announcementForm,setAnnouncementForm]=useState({title:"",description:"",type:"Notice",publishAt:""}), [editingAnnouncement,setEditingAnnouncement]=useState(null);
 
-  const platformUsers = [
-    { id: "usr-1", name: "Elena Vance", email: "elena@vance.com", profileCompleted: true, items: 14, joined: "Nov 14, 2026", status: "Active" },
-    { id: "usr-2", name: "Marcus Chen", email: "marcus@chen.design", profileCompleted: true, items: 28, joined: "Nov 15, 2026", status: "Active" },
-    { id: "usr-3", name: "Aria Montgomery", email: "aria@rosewood.co", profileCompleted: false, items: 4, joined: "Nov 17, 2026", status: "Pending Profile" },
-    { id: "usr-4", name: "Julian Thorne", email: "j.thorne@atelier.fr", profileCompleted: true, items: 19, joined: "Nov 18, 2026", status: "Active" },
-  ];
+  const run = useCallback(async (fn) => { setBusy(true); setError(""); try { await fn(); } catch(e) { setError(e.message || "Could not load this page."); } finally { setBusy(false); } }, []);
+  const loadOverview=useCallback(()=>run(async()=>{setOverview(await request("/overview"));setReportSummary(await request("/feedback/summary"));}),[run]);
+  const loadUsers=useCallback(()=>run(async()=>{const q=new URLSearchParams({page:userPage,limit:15,sort:userSort});if(userSearch)q.set("search",userSearch);if(userStatus)q.set("status",userStatus);if(userStart)q.set("startDate",userStart);if(userEnd)q.set("endDate",userEnd);const d=await request(`/users?${q}`);setUsers(d.users);setUserPagination(d.pagination);}),[run,userPage,userSort,userSearch,userStatus,userStart,userEnd]);
+  const loadReports=useCallback(()=>run(async()=>{const q=new URLSearchParams({page:reportPage,limit:15,sort:reportSort,archived:String(archived)});if(reportSearch)q.set("search",reportSearch);if(reportCategory)q.set("category",reportCategory);if(reportStatus)q.set("status",reportStatus);if(reportPriority)q.set("priority",reportPriority);const d=await request(`/feedback?${q}`);setReports(d.reports);setReportPagination(d.pagination);setReportSummary(await request("/feedback/summary"));}),[run,reportPage,reportSort,reportSearch,reportCategory,reportStatus,reportPriority,archived]);
+  const loadAnalytics=useCallback(()=>run(async()=>setAnalytics(await request(`/analytics?range=${range}`))),[run,range]);
+  const loadActivity=useCallback(()=>run(async()=>{const q=new URLSearchParams({page:activityPage,limit:25});if(activityType)q.set("type",activityType);if(activitySearch)q.set("search",activitySearch);const d=await request(`/activity?${q}`);setActivity(d.logs);setActivityPagination(d.pagination);}),[run,activityPage,activityType,activitySearch]);
+  const loadHealth=useCallback(()=>run(async()=>setHealth(await request("/health"))),[run]);
+  const loadAnnouncements=useCallback(()=>run(async()=>setAnnouncements((await request("/announcements")).announcements)),[run]);
 
-  const categoryMetrics = [
-    { name: "Tops", count: 42, percentage: "32%", color: "#242323" },
-    { name: "Bottoms", count: 31, percentage: "24%", color: "#A77B85" },
-    { name: "Outerwear", count: 20, percentage: "15%", color: "#C98F91" },
-    { name: "Dresses", count: 18, percentage: "14%", color: "#C5A46D" },
-    { name: "Shoes & Bags", count: 19, percentage: "15%", color: "#A5AD98" },
-  ];
+  useEffect(()=>{const timer=setTimeout(()=>{if(view==="overview")loadOverview();if(view==="users")loadUsers();if(view==="feedback")loadReports();if(view==="analytics")loadAnalytics();if(view==="activity")loadActivity();if(view==="health")loadHealth();if(view==="announcements")loadAnnouncements();},0);return()=>clearTimeout(timer);},[view,loadOverview,loadUsers,loadReports,loadAnalytics,loadActivity,loadHealth,loadAnnouncements]);
+  const chartTooltip={contentStyle:{borderRadius:14,border:"1px solid #E6DFD6",fontSize:12}};
+  const palette=useMemo(()=>[PINK,SAGE,GOLD,"#BBA7C5","#6A93A0","#E8AD82","#80927D"],[]);
+  const pie=(data)=><ResponsiveContainer><PieChart><Pie data={data||[]} dataKey="value" nameKey="name" innerRadius={58} outerRadius={88} paddingAngle={3}>{(data||[]).map((entry,index)=><Cell key={entry.name+index} fill={palette[index%palette.length]}/>)}</Pie><Tooltip {...chartTooltip}/><Legend wrapperStyle={{fontSize:11}}/></PieChart></ResponsiveContainer>;
+  const bar=(data,color=PINK)=><ResponsiveContainer><BarChart data={data||[]} margin={{top:8,right:10,left:-18,bottom:4}}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEE8E1"/><XAxis dataKey="name" tick={{fontSize:10}} interval={0} angle={-15} textAnchor="end" height={50}/><YAxis allowDecimals={false} tick={{fontSize:10}}/><Tooltip {...chartTooltip}/><Bar dataKey="value" fill={color} radius={[6,6,0,0]}/></BarChart></ResponsiveContainer>;
+  const line=(data,key="count")=><ResponsiveContainer><LineChart data={data||[]} margin={{top:8,right:10,left:-18,bottom:4}}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEE8E1"/><XAxis dataKey="date" tick={{fontSize:10}}/><YAxis allowDecimals={false} tick={{fontSize:10}}/><Tooltip {...chartTooltip}/><Line type="monotone" dataKey={key} stroke={PINK} strokeWidth={2.5} dot={{r:3,fill:PINK}}/></LineChart></ResponsiveContainer>;
+  const dualLine=(data)=><ResponsiveContainer><LineChart data={data||[]} margin={{top:8,right:10,left:-18,bottom:4}}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#EEE8E1"/><XAxis dataKey="date" tick={{fontSize:10}}/><YAxis allowDecimals={false} tick={{fontSize:10}}/><Tooltip {...chartTooltip}/><Legend wrapperStyle={{fontSize:11}}/><Line type="monotone" dataKey="Liked" stroke={SAGE} strokeWidth={2.5}/><Line type="monotone" dataKey="Disliked" stroke={PINK} strokeWidth={2.5}/></LineChart></ResponsiveContainer>;
+  const download=async kind=>{await run(async()=>{const blob=await request(`/export/${kind}`);const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`outfitmuse-${kind}.csv`;a.click();URL.revokeObjectURL(url);});};
+  const openUser=async id=>{await run(async()=>setUserDetail(await request(`/users/${id}`)));};
+  const saveReport=async()=>{if(!reportDetail)return;await run(async()=>{const d=await request(`/feedback/${reportDetail.reportId}`,{method:"PATCH",body:JSON.stringify({status:reportDetail.status,priority:reportDetail.priority,adminResponse:reportDetail.adminResponse,adminNotes:reportDetail.adminNotes})});setReportDetail(d.report);await loadReports();});};
+  const saveAnnouncement=async e=>{e.preventDefault();await run(async()=>{const opts={method:editingAnnouncement?"PATCH":"POST",body:JSON.stringify(announcementForm)};await request(`/announcements${editingAnnouncement?`/${editingAnnouncement._id}`:""}`,opts);setAnnouncementForm({title:"",description:"",type:"Notice",publishAt:""});setEditingAnnouncement(null);await loadAnnouncements();});};
 
-  const activityFeed = [
-    { id: 1, event: "Style profile finalized by Marcus Chen", time: "12 mins ago", type: "profile" },
-    { id: 2, event: "Cloudinary upload verified: 'Cashmere Trench'", time: "42 mins ago", type: "upload" },
-    { id: 3, event: "Outfit synthesis executed for 8 closets", time: "2 hours ago", type: "ai" },
-    { id: 4, event: "New member registered: Elena Vance", time: "4 hours ago", type: "user" },
-  ];
+  const tableHead="px-3 py-3 text-left text-[10px] font-semibold uppercase tracking-wider text-[#80736D]";
+  const input="input-luxury h-10 rounded-xl px-3 text-xs";
+  return <div className="min-h-screen bg-[#F7F4ED] text-[#2D2626]">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-[#E6DFD6] bg-[#FFFEFA] lg:flex"><div className="flex items-center gap-3 border-b border-[#EFE9E0] px-5 py-5"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#D98286] text-xs font-bold tracking-widest text-white">OM</span><div><p className="font-serif-editorial text-lg font-semibold tracking-[.12em]">OUTFITMUSE</p><p className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#B25B60]">Administration</p></div></div><nav className="flex-1 space-y-1 overflow-y-auto p-3">{nav.map(([id,label,Icon])=><button key={id} onClick={()=>{setView(id);setError("");}} className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-semibold transition ${view===id?"bg-[#F4E3E2] text-[#9D5358]":"text-[#716561] hover:bg-[#F8F3EB]"}`}><Icon className="h-4 w-4"/>{label}{id==="feedback"&&reportSummary?.highPriorityOpen>0&&<span className="ml-auto rounded-full bg-[#B25B60] px-2 py-0.5 text-[10px] text-white">{reportSummary.highPriorityOpen}</span>}</button>)}</nav><div className="border-t border-[#EFE9E0] p-4"><div className="mb-3 flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2C5C7] text-xs font-bold">{admin?.name?.[0]?.toUpperCase()||"A"}</span><div className="min-w-0"><p className="truncate text-xs font-semibold">{admin?.name||"Administrator"}</p><p className="truncate text-[10px] text-[#80736D]">{admin?.email||"Admin access"}</p></div></div><button onClick={onLogout} className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-[#80736D] hover:bg-[#F8F3EB]"><LogOut className="h-4 w-4"/>Sign out</button></div></aside>
+    <div className="lg:pl-64"><header className="sticky top-0 z-20 flex min-h-16 items-center justify-between border-b border-[#E6DFD6] bg-[#F7F4ED]/95 px-4 backdrop-blur sm:px-7"><div><p className="text-[9px] font-semibold uppercase tracking-[.2em] text-[#B25B60]">Platform operations</p><h1 className="font-serif-editorial text-xl font-semibold">{nav.find(x=>x[0]===view)?.[1]}</h1></div><div className="flex items-center gap-3"><span className="hidden text-right sm:block"><span className="block text-xs font-semibold">{admin?.name||"Administrator"}</span><span className="text-[10px] text-[#80736D]">Secure admin session</span></span><button onClick={()=>{setView("feedback");setReportPriority("High");setReportStatus("Pending");}} title="View urgent reports" className="relative rounded-full border border-[#E6DFD6] bg-white p-2"><Bell className="h-4 w-4 text-[#716561]"/>{reportSummary?.highPriorityOpen>0&&<span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#C84F54] ring-2 ring-[#F7F4ED]"/>}</button><button onClick={onLogout} className="rounded-full border border-[#E6DFD6] bg-white p-2 lg:hidden"><LogOut className="h-4 w-4"/></button></div></header><nav className="sticky top-16 z-10 flex gap-1 overflow-x-auto border-b border-[#E6DFD6] bg-[#FFFEFA] px-3 py-2 lg:hidden">{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setView(id)} className={`flex shrink-0 items-center gap-2 rounded-full px-3 py-2 text-[10px] font-semibold ${view===id?"bg-[#F4E3E2] text-[#9D5358]":"text-[#716561]"}`}><Icon className="h-3.5 w-3.5"/>{label}</button>)}</nav>
+      <main className="mx-auto max-w-[1500px] space-y-6 p-4 sm:p-7">{error&&<div role="alert" className="flex items-center justify-between rounded-xl border border-[#E8B9B3] bg-[#FFF0EC] p-3 text-xs text-[#9C4F4C]"><span>{error}</span><button onClick={()=>setError("")}><X className="h-4 w-4"/></button></div>}{busy&&<div className="h-0.5 animate-pulse rounded bg-[#D98286]"/>}
 
-  const filteredUsers = platformUsers.filter(
-    (u) =>
-      u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-      u.email.toLowerCase().includes(userSearch.toLowerCase())
-  );
+      {view==="overview"&&<>
+        <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs text-[#80736D]">Good to see you, {admin?.name?.split(" ")[0]||"Admin"}.</p><h2 className="mt-1 font-serif-editorial text-3xl font-semibold">Your platform, at a glance.</h2></div><button onClick={loadOverview} className="btn-outline-ivory rounded-full px-4 py-2 text-xs">Refresh data</button></div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["Registered users",overview?.stats.totalUsers,Users],["Active users",overview?.stats.activeUsers,Activity],["Inactive users",overview?.stats.inactiveUsers,Users],["Wardrobe items",overview?.stats.wardrobeItems,Shirt],["Recommendation requests",overview?.stats.recommendations,BarChart3],["Feedback reports",overview?.stats.feedbackReports,ClipboardList],["Pending reports",overview?.stats.pendingReports,CircleAlert],["Resolved reports",overview?.stats.resolvedReports,Check]].map(([label,value,Icon])=><Card key={label} label={label} value={value} icon={Icon} alert={label==="Pending reports"&&value>0}/>)}</div>
+        <div className="grid gap-5 xl:grid-cols-[1.5fr_1fr]"><Panel title="Recent activity" detail="Latest events recorded by OutfitMuse" action={<button onClick={()=>setView("activity")} className="text-xs font-semibold text-[#B25B60]">View all</button>}>{overview?.recentActivity?.length?<div className="divide-y divide-[#F0EAE2]">{overview.recentActivity.map(a=><div key={a._id} className="flex items-start justify-between gap-4 py-3"><div><p className="text-xs font-semibold">{a.type}</p><p className="mt-1 text-xs text-[#80736D]">{a.userName&&`${a.userName} · `}{a.description}</p></div><time className="shrink-0 text-[10px] text-[#9A8E86]">{new Date(a.createdAt).toLocaleString()}</time></div>)}</div>:<Empty>Activity will appear as members use the platform.</Empty>}</Panel><Panel title="Support pulse" detail="Unresolved reports needing attention">{reportSummary?<div className="space-y-4"><div className="grid grid-cols-2 gap-3">{Object.entries(reportSummary.statuses||{}).map(([k,v])=><div key={k} className="rounded-xl bg-[#FAF7F1] p-3"><p className="text-[10px] text-[#80736D]">{k}</p><p className="mt-1 text-xl font-semibold">{v}</p></div>)}</div><button onClick={()=>setView("feedback")} className="w-full rounded-full bg-[#2D2626] px-4 py-3 text-xs font-semibold text-white">Open feedback queue</button></div>:<Empty/>}</Panel></div>
+      </>}
 
-  return (
-    <div className="min-h-screen flex flex-col justify-between bg-[#F8F5F0] text-[#242323] atelier-grid-bg">
-      {/* Executive Header */}
-      <header className="sticky top-0 z-40 w-full border-b border-[#E5DBD0] bg-[#F8F5F0]/90 backdrop-blur-xl px-6 lg:px-12 py-4">
-        <div className="mx-auto flex max-w-7xl items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#242323] text-xs font-semibold tracking-widest text-[#F8F5F0]">
-              OM
-            </span>
-            <div className="flex items-center gap-2.5">
-              <span className="font-serif-editorial text-xl sm:text-2xl font-semibold tracking-[0.14em] text-[#242323]">
-                OUTFITMUSE
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#242323] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#C5A46D]">
-                <ShieldCheck className="h-3 w-3" />
-                Admin
-              </span>
-            </div>
-          </div>
+      {view==="users"&&<Panel title="User management" detail="Search, filter, review, and manage member accounts"><div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-6"><label className="relative xl:col-span-2"><Search className="absolute left-3 top-3 h-4 w-4 text-[#9A8E86]"/><input className={`${input} w-full pl-9`} placeholder="Search name or email" value={userSearch} onChange={e=>{setUserSearch(e.target.value);setUserPage(1);}}/></label><select className={input} value={userStatus} onChange={e=>setUserStatus(e.target.value)}><option value="">All account states</option><option value="active">Active</option><option value="inactive">Inactive</option></select><select className={input} value={userSort} onChange={e=>setUserSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select><input aria-label="Registered from" type="date" className={input} value={userStart} onChange={e=>setUserStart(e.target.value)}/><input aria-label="Registered to" type="date" className={input} value={userEnd} onChange={e=>setUserEnd(e.target.value)}/></div><div className="overflow-x-auto"><table className="w-full min-w-[950px] text-xs"><thead><tr className="border-b border-[#EAE3DA]">{["Member","Email","Joined","Last active","Status","Wardrobe","Style profile","Actions"].map(x=><th className={tableHead} key={x}>{x}</th>)}</tr></thead><tbody className="divide-y divide-[#F2ECE4]">{users.map(u=><tr key={u.id} className="hover:bg-[#FCF9F2]"><td className="px-3 py-3 font-semibold">{u.name}<span className="mt-1 block font-mono text-[9px] text-[#9A8E86]">{u.id}</span></td><td className="px-3 py-3">{u.email}</td><td className="px-3 py-3">{fmtDate(u.createdAt)}</td><td className="px-3 py-3">{fmtDate(u.lastActiveAt)}</td><td className="px-3 py-3"><span className={`rounded-full px-2 py-1 text-[10px] ${u.active?"bg-[#EEF3EC] text-[#456243]":"bg-[#F8EFDA] text-[#8F6F38]"}`}>{u.active?"Active":"Inactive"}</span></td><td className="px-3 py-3">{u.wardrobeCount}</td><td className="max-w-36 px-3 py-3">{u.preferredStyles.join(", ")||"Not set"}</td><td className="px-3 py-3"><div className="flex gap-2"><button onClick={()=>openUser(u.id)} className="rounded-full border px-3 py-1.5">Details</button><button onClick={()=>run(async()=>{await request(`/users/${u.id}`,{method:"PATCH",body:JSON.stringify({active:!u.active})});await loadUsers();})} className="rounded-full border px-3 py-1.5">{u.active?"Deactivate":"Reactivate"}</button><button onClick={()=>{if(window.confirm(`Delete ${u.name}'s account and associated wardrobe/profile data? This cannot be undone.`))run(async()=>{await request(`/users/${u.id}`,{method:"DELETE"});await loadUsers();});}} className="rounded-full border border-[#E2C1BE] px-3 py-1.5 text-[#9C4F4C]">Delete</button></div></td></tr>)}</tbody></table>{!users.length&&<Empty/>}</div><div className="mt-4"><Pager pagination={userPagination} onPage={setUserPage}/></div></Panel>}
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex flex-col text-right">
-              <span className="text-xs font-semibold text-[#242323]">
-                {admin?.name || "Platform Director"}
-              </span>
-              <span className="text-[10px] font-medium text-[#6C765E]">
-                Supervisory Access
-              </span>
-            </div>
+      {view==="feedback"&&<><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[["All reports",reportSummary?.total,ClipboardList],["Pending",reportSummary?.statuses?.Pending,Activity],["In review",reportSummary?.statuses?.["In Review"],Search],["Resolved",reportSummary?.statuses?.Resolved,Check],["Closed",reportSummary?.statuses?.Closed,Archive]].map(([label,value,Icon])=><Card key={label} label={label} value={value} icon={Icon}/>)}</div><Panel title="Feedback & Reports" detail={reportSummary?.highPriorityOpen?`${reportSummary.highPriorityOpen} high-priority unresolved report${reportSummary.highPriorityOpen===1?"":"s"} need attention.`:"Reports submitted by OutfitMuse members."}>
+        <div className="mb-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-7"><label className="relative xl:col-span-2"><Search className="absolute left-3 top-3 h-4 w-4 text-[#9A8E86]"/><input className={`${input} w-full pl-9`} value={reportSearch} onChange={e=>{setReportSearch(e.target.value);setReportPage(1);}} placeholder="Report ID, user, email, subject"/></label><select className={input} value={reportCategory} onChange={e=>setReportCategory(e.target.value)}><option value="">All categories</option>{["Bug Report","Feature Request","Recommendation Issue","AI Clothing Classification Issue","Weather-Related Issue","UI/UX Issue","General Feedback"].map(c=><option key={c}>{c}</option>)}</select><select className={input} value={reportStatus} onChange={e=>setReportStatus(e.target.value)}><option value="">All statuses</option>{["Pending","In Review","Resolved","Closed"].map(s=><option key={s}>{s}</option>)}</select><select className={input} value={reportPriority} onChange={e=>setReportPriority(e.target.value)}><option value="">All priorities</option>{["High","Medium","Low"].map(s=><option key={s}>{s}</option>)}</select><select className={input} value={reportSort} onChange={e=>setReportSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select><button className={`${input} border`} onClick={()=>setArchived(!archived)}>{archived?"Archived":"Active queue"}</button></div>
+        <div className="overflow-x-auto"><table className="w-full min-w-[980px] text-xs"><thead><tr className="border-b border-[#EAE3DA]">{["Report ID","Member","Category / subject","Submitted","Priority","Status","Action"].map(x=><th className={tableHead} key={x}>{x}</th>)}</tr></thead><tbody className="divide-y divide-[#F2ECE4]">{reports.map(r=><tr key={r.reportId} className="hover:bg-[#FCF9F2]"><td className="px-3 py-3 font-mono text-[10px]">{r.reportId}</td><td className="px-3 py-3">{r.userName}<span className="mt-1 block text-[10px] text-[#80736D]">{r.userEmail}</span></td><td className="px-3 py-3"><span className="text-[10px] text-[#B25B60]">{r.category}</span><span className="mt-1 block font-semibold">{r.subject}</span></td><td className="px-3 py-3">{fmtDate(r.createdAt)}</td><td className="px-3 py-3"><span className={r.priority==="High"&&!["Resolved","Closed"].includes(r.status)?"font-semibold text-[#B25B60]":""}>{r.priority}</span></td><td className="px-3 py-3">{r.status}</td><td className="px-3 py-3"><div className="flex gap-2"><button onClick={()=>setReportDetail(r)} className="rounded-full border px-3 py-1.5">Review</button>{!archived&&<button onClick={()=>{if(window.confirm(`Archive report ${r.reportId}?`))run(async()=>{await request(`/feedback/${r.reportId}/archive`,{method:"POST"});await loadReports();});}} title="Archive report" className="rounded-full border p-1.5"><Archive className="h-4 w-4"/></button>}</div></td></tr>)}</tbody></table>{!reports.length&&<Empty>No feedback reports match these filters.</Empty>}</div><div className="mt-4"><Pager pagination={reportPagination} onPage={setReportPage}/></div></Panel></>}
 
-            <button
-              type="button"
-              onClick={onLogout}
-              className="inline-flex items-center gap-2 rounded-full border border-[#D6C8B9] bg-white px-4 py-2 text-xs font-semibold text-[#242323] transition hover:border-[#C98F91] hover:bg-[#F6ECEC]"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              <span>Log out</span>
-            </button>
-          </div>
-        </div>
-      </header>
+      {view==="analytics"&&<><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif-editorial text-2xl font-semibold">Platform analytics</h2><p className="mt-1 text-xs text-[#80736D]">Aggregated from current database records. Empty charts mean no matching events were recorded.</p></div><select className={input} value={range} onChange={e=>setRange(e.target.value)}>{ranges.map(([v,l])=><option key={v} value={v}>{l}</option>)}</select></div>{analytics&&<>
+        <h3 className="pt-1 font-serif-editorial text-xl font-semibold">User analytics</h3><div className="grid gap-5 xl:grid-cols-2"><ChartBox title="Registrations over time">{line(analytics.users.registrations)}</ChartBox><ChartBox title="Monthly active users" detail="Members with recorded sign-in activity">{bar(analytics.users.activeByMonth.map(x=>({name:x.date,value:x.count})),SAGE)}</ChartBox><ChartBox title="Active vs inactive accounts">{pie(analytics.users.activeInactive)}</ChartBox><ChartBox title="Preferred fashion styles">{bar(analytics.users.byStyle)}</ChartBox></div>
+        <h3 className="pt-1 font-serif-editorial text-xl font-semibold">Wardrobe analytics</h3><div className="grid gap-5 xl:grid-cols-2"><ChartBox title="Clothing category distribution">{pie(analytics.wardrobe.categories)}</ChartBox><ChartBox title="Most uploaded categories">{bar(analytics.wardrobe.categories,SAGE)}</ChartBox><ChartBox title="Popular clothing colors">{bar(analytics.wardrobe.colors,GOLD)}</ChartBox><ChartBox title="Wardrobe uploads over time">{line(analytics.wardrobe.trends)}</ChartBox></div>
+        <h3 className="pt-1 font-serif-editorial text-xl font-semibold">Recommendation analytics</h3><div className="grid gap-5 xl:grid-cols-2"><ChartBox title="Recommendation requests over time">{line(analytics.recommendations.trends)}</ChartBox><ChartBox title="Liked vs disliked feedback">{pie(analytics.recommendations.satisfaction)}</ChartBox><ChartBox title="Occasion-wise wardrobe mix">{bar(analytics.recommendations.occasions)}</ChartBox><ChartBox title="Recommendation satisfaction trends">{dualLine(analytics.recommendations.satisfactionTrends)}</ChartBox><Panel title="Tracking coverage"><p className="text-sm leading-6 text-[#716561]">{analytics.recommendations.generatedTracking} Generated outfit categories and user acceptance rate require persisting recommendation session IDs and accepted outcomes. Those values are not inferred from wardrobe contents.</p></Panel></div>
+        <h3 className="pt-1 font-serif-editorial text-xl font-semibold">Feedback analytics</h3><div className="grid gap-5 xl:grid-cols-2"><ChartBox title="Feedback categories">{pie(analytics.feedback.categories)}</ChartBox><ChartBox title="Most frequently reported problems">{bar(analytics.feedback.problems)}</ChartBox><ChartBox title="Weekly feedback submissions">{line(analytics.feedback.weekly)}</ChartBox><ChartBox title="Report status mix">{pie(analytics.feedback.statuses)}</ChartBox><ChartBox title="Report priority levels">{bar(analytics.feedback.priorities,SAGE)}</ChartBox></div>
+        <h3 className="pt-1 font-serif-editorial text-xl font-semibold">AI model analytics</h3><div className="grid gap-5 xl:grid-cols-2"><ChartBox title="Prediction confidence distribution" detail="Model confidence is not model accuracy.">{bar(analytics.ai.classificationConfidence,GOLD)}</ChartBox><ChartBox title="Most frequently corrected categories">{bar(analytics.ai.correctionsByCategory,SAGE)}</ChartBox><Panel title="Classification tracking"><div className="grid grid-cols-2 gap-3"><div className="rounded-xl bg-[#FAF7F1] p-4"><p className="text-[10px] text-[#80736D]">Items with confidence score</p><p className="mt-1 text-2xl font-semibold">{analytics.ai.classifiedItems}</p></div><div className="rounded-xl bg-[#FAF7F1] p-4"><p className="text-[10px] text-[#80736D]">Verified model accuracy</p><p className="mt-1 text-2xl font-semibold">Not tracked</p></div></div><p className="mt-4 text-xs leading-5 text-[#80736D]">{analytics.ai.note}</p></Panel></div>
+      </>}</>}
 
-      {/* Main Content */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-6 lg:px-12 py-9 space-y-8 animate-fade-in">
-        {/* Title & Tab Switcher */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 pb-6 border-b border-[#E5DBD0]">
-          <div>
-            <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#6C765E]">
-              Platform Operations
-            </span>
-            <h1 className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323] mt-1">
-              Welcome, {admin?.name || "Administrator"}
-            </h1>
-          </div>
+      {view==="activity"&&<Panel title="Activity logs" detail="Operational events without passwords, tokens, or authentication secrets"><div className="mb-4 flex flex-wrap gap-2"><label className="relative min-w-60 flex-1"><Search className="absolute left-3 top-3 h-4 w-4 text-[#9A8E86]"/><input className={`${input} w-full pl-9`} placeholder="Search description or user" value={activitySearch} onChange={e=>{setActivitySearch(e.target.value);setActivityPage(1);}}/></label><select className={input} value={activityType} onChange={e=>setActivityType(e.target.value)}><option value="">All activity types</option>{["New User Registration","User Login","Wardrobe Item Upload","Wardrobe Item Deletion","Outfit Recommendation Generated","Recommendation Liked","Recommendation Disliked","Feedback Submitted","Feedback Status Updated","Admin Action"].map(x=><option key={x}>{x}</option>)}</select></div><div className="overflow-x-auto"><table className="w-full min-w-[650px] text-xs"><thead><tr className="border-b">{["Activity type","User","Description","Timestamp"].map(x=><th className={tableHead} key={x}>{x}</th>)}</tr></thead><tbody className="divide-y divide-[#F2ECE4]">{activity.map(a=><tr key={a._id}><td className="px-3 py-3 font-semibold">{a.type}</td><td className="px-3 py-3">{a.userName||"—"}</td><td className="px-3 py-3">{a.description}</td><td className="px-3 py-3">{new Date(a.createdAt).toLocaleString()}</td></tr>)}</tbody></table>{!activity.length&&<Empty/>}</div><div className="mt-4"><Pager pagination={activityPagination} onPage={setActivityPage}/></div></Panel>}
 
-          <div className="flex flex-wrap items-center gap-1 rounded-full border border-[#E5DBD0] bg-white p-1 text-xs font-semibold shadow-2xs">
-            {[
-              { id: "overview", label: "Overview" },
-              { id: "users", label: "Members" },
-              { id: "taxonomy", label: "Taxonomy" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`rounded-full px-4 py-2 transition-all ${
-                  activeTab === tab.id
-                    ? "bg-[#242323] text-[#F8F5F0] shadow-xs"
-                    : "text-[#6B6562] hover:text-[#242323]"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {view==="health"&&<Panel title="System health" detail={`Live checks · ${health?.checkedAt?new Date(health.checkedAt).toLocaleString():"not checked yet"}`} action={<button onClick={loadHealth} className="btn-outline-ivory rounded-full px-4 py-2 text-xs">Check again</button>}>{health?.services?<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{health.services.map(s=><article key={s.name} className="rounded-2xl border border-[#EAE3DA] bg-[#FFFEFA] p-5"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">{s.name}</h3><span className={`rounded-full px-2.5 py-1 text-[10px] font-semibold ${s.status==="Operational"?"bg-[#EEF3EC] text-[#456243]":"bg-[#FFF0EC] text-[#A64D4B]"}`}>{s.status}</span></div>{s.detail&&<p className="mt-2 text-xs text-[#80736D]">{s.detail}</p>}</article>)}</div>:<Empty>Run a health check to inspect service availability.</Empty>}</Panel>}
 
-        {/* Executive KPI Grid */}
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          <div className="luxury-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
-              <span>Members</span>
-              <Users className="h-4 w-4 text-[#C98F91]" />
-            </div>
-            <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
-              128
-            </div>
-            <span className="mt-1 inline-block text-[11px] font-medium text-[#6C765E]">
-              +14% this month
-            </span>
-          </div>
+      {view==="announcements"&&<div className="grid gap-5 xl:grid-cols-[1fr_1.2fr]"><Panel title={editingAnnouncement?"Edit announcement":"Create announcement"} detail="Published items appear on the member dashboard."><form onSubmit={saveAnnouncement} className="space-y-4"><label className="block text-xs font-semibold">Title<input required maxLength={140} className={`${input} mt-2 w-full`} value={announcementForm.title} onChange={e=>setAnnouncementForm({...announcementForm,title:e.target.value})}/></label><label className="block text-xs font-semibold">Description<textarea required maxLength={3000} rows={5} className="input-luxury mt-2 w-full rounded-xl px-3 py-2 text-xs" value={announcementForm.description} onChange={e=>setAnnouncementForm({...announcementForm,description:e.target.value})}/></label><div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-semibold">Type<select className={`${input} mt-2 w-full`} value={announcementForm.type} onChange={e=>setAnnouncementForm({...announcementForm,type:e.target.value})}>{["Notice","Update","Maintenance","Event"].map(x=><option key={x}>{x}</option>)}</select></label><label className="block text-xs font-semibold">Publication date<input type="datetime-local" className={`${input} mt-2 w-full`} value={announcementForm.publishAt} onChange={e=>setAnnouncementForm({...announcementForm,publishAt:e.target.value})}/></label></div><div className="flex gap-2"><button className="rounded-full bg-[#2D2626] px-5 py-3 text-xs font-semibold text-white">{editingAnnouncement?"Save changes":"Publish announcement"}</button>{editingAnnouncement&&<button type="button" onClick={()=>{setEditingAnnouncement(null);setAnnouncementForm({title:"",description:"",type:"Notice",publishAt:""});}} className="rounded-full border px-4 py-3 text-xs">Cancel</button>}</div></form></Panel><Panel title="Announcements" detail="Scheduled and currently published"><div className="space-y-3">{announcements.map(a=><article key={a._id} className="rounded-2xl border border-[#EAE3DA] p-4"><div className="flex items-start justify-between gap-3"><div><span className="text-[10px] font-semibold uppercase tracking-wider text-[#B25B60]">{a.type} · {new Date(a.publishAt).toLocaleString()}</span><h3 className="mt-1 font-serif-editorial text-lg font-semibold">{a.title}</h3><p className="mt-1 whitespace-pre-wrap text-xs leading-5 text-[#716561]">{a.description}</p></div><div className="flex gap-2"><button onClick={()=>{setEditingAnnouncement(a);setAnnouncementForm({title:a.title,description:a.description,type:a.type,publishAt:a.publishAt?new Date(a.publishAt).toISOString().slice(0,16):""});}} className="rounded-full border px-3 py-1.5 text-xs">Edit</button><button onClick={()=>{if(window.confirm("Archive this announcement?"))run(async()=>{await request(`/announcements/${a._id}`,{method:"DELETE"});await loadAnnouncements();});}} className="rounded-full border p-2 text-[#9C4F4C]"><X className="h-4 w-4"/></button></div></div></article>)}{!announcements.length&&<Empty>No published announcements.</Empty>}</div></Panel></div>}
 
-          <div className="luxury-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
-              <span>Garments</span>
-              <Shirt className="h-4 w-4 text-[#A5AD98]" />
-            </div>
-            <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
-              1,492
-            </div>
-            <span className="mt-1 inline-block text-[11px] font-medium text-[#6B6562]">
-              Media synced
-            </span>
-          </div>
+      {view==="exports"&&<Panel title="Report exports" detail="Download current records as admin-authorized CSV files"><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{[["users","Registered user statistics","Names, email, account status and dates"],["feedback","Feedback reports","Report details, status, priority and response"],["wardrobe","Wardrobe statistics","Item counts by clothing category"],["recommendations","Recommendation statistics","Recorded likes and dislikes"],["activity","Activity logs","Type, member, description and timestamp"]].map(([key,title,description])=><article key={key} className="rounded-2xl border border-[#EAE3DA] bg-[#FFFEFA] p-5"><FileText className="h-5 w-5 text-[#B25B60]"/><h3 className="mt-3 font-serif-editorial text-lg font-semibold">{title}</h3><p className="mt-1 text-xs text-[#80736D]">{description}</p><button onClick={()=>download(key)} className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#2D2626] px-4 py-2 text-xs font-semibold text-white"><Download className="h-3.5 w-3.5"/>Download CSV</button></article>)}</div></Panel>}
+      </main></div>
 
-          <div className="luxury-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
-              <span>Profiles</span>
-              <Layers className="h-4 w-4 text-[#C5A46D]" />
-            </div>
-            <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
-              94%
-            </div>
-            <span className="mt-1 inline-block text-[11px] font-medium text-[#6C765E]">
-              Completion rate
-            </span>
-          </div>
+    {userDetail&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#211B1BCC] p-4" onMouseDown={e=>e.target===e.currentTarget&&setUserDetail(null)}><section className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-3xl bg-[#FFFEFA] p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-[#B25B60]">Member detail</p><h2 className="mt-1 font-serif-editorial text-2xl font-semibold">{userDetail.user.name}</h2><p className="text-xs text-[#80736D]">{userDetail.user.email} · joined {fmtDate(userDetail.user.createdAt)}</p></div><button onClick={()=>setUserDetail(null)}><X className="h-5 w-5"/></button></div><div className="mt-5 grid gap-4 sm:grid-cols-2"><div className="rounded-2xl bg-[#F7F4ED] p-4"><h3 className="font-semibold">Style profile</h3><p className="mt-2 text-xs">Styles: {userDetail.styleProfile?.preferredStyles?.join(", ")||"Not set"}</p><p className="mt-2 text-xs">Favorite colors: {userDetail.styleProfile?.favoriteColors?.join(", ")||"Not set"}</p></div><div className="rounded-2xl bg-[#F7F4ED] p-4"><h3 className="font-semibold">Wardrobe statistics</h3><p className="mt-2 text-xs">Total items: {userDetail.wardrobe.total}</p>{userDetail.wardrobe.categories.map(c=><p key={c._id} className="mt-1 text-xs">{c._id}: {c.count}</p>)}<p className="mt-2 text-xs">Popular colors: {userDetail.wardrobe.colors.map(c=>c._id).join(", ")||"No color data"}</p></div><div className="rounded-2xl bg-[#F7F4ED] p-4 sm:col-span-2"><h3 className="font-semibold">Recommendation activity</h3><p className="mt-2 text-xs">Feedback records: {userDetail.recommendations.feedbackRecords} · liked: {userDetail.recommendations.liked} · disliked: {userDetail.recommendations.disliked}. Generated totals were not stored historically.</p></div></div></section></div>}
 
-          <div className="luxury-card rounded-2xl p-5 sm:p-6">
-            <div className="flex items-center justify-between mb-3 text-[11px] font-semibold uppercase tracking-wider text-[#6B6562]">
-              <span>API Health</span>
-              <Activity className="h-4 w-4 text-[#242323]" />
-            </div>
-            <div className="font-serif-editorial text-3xl sm:text-4xl font-semibold text-[#242323]">
-              99.98%
-            </div>
-            <span className="mt-1 inline-block text-[11px] font-medium text-[#6C765E]">
-              All systems operational
-            </span>
-          </div>
-        </section>
-
-        {/* Tab 1: Overview */}
-        {activeTab === "overview" && (
-          <section className="grid grid-cols-1 lg:grid-cols-3 gap-7 animate-fade-in">
-            <div className="lg:col-span-2 rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-7 shadow-xs space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E5DBD0]">
-                <div>
-                  <h3 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
-                    Category Distribution
-                  </h3>
-                  <p className="text-xs text-[#6B6562]">
-                    Cataloged garments across active closets
-                  </p>
-                </div>
-                <FolderTree className="h-5 w-5 text-[#6C765E]" />
-              </div>
-
-              {/* Segmented Stacked Composition Bar */}
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#F2ECE4]">
-                {categoryMetrics.map((cat) => (
-                  <div
-                    key={cat.name}
-                    style={{ width: cat.percentage, backgroundColor: cat.color }}
-                    title={`${cat.name}: ${cat.percentage}`}
-                  />
-                ))}
-              </div>
-
-              <div className="space-y-4">
-                {categoryMetrics.map((cat) => (
-                  <div key={cat.name} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="flex items-center gap-2 text-[#242323]">
-                        <span
-                          className="h-2.5 w-2.5 rounded-full"
-                          style={{ backgroundColor: cat.color }}
-                        />
-                        {cat.name}
-                      </span>
-                      <span className="text-[#6B6562]">
-                        {cat.count} ({cat.percentage})
-                      </span>
-                    </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#F2ECE4]">
-                      <div
-                        className="h-full rounded-full transition-all duration-500"
-                        style={{ width: cat.percentage, backgroundColor: cat.color }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-7 shadow-xs space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-[#E5DBD0]">
-                <h3 className="font-serif-editorial text-xl font-semibold text-[#242323]">
-                  Activity Stream
-                </h3>
-                <Clock className="h-4 w-4 text-[#C98F91]" />
-              </div>
-
-              <div className="space-y-4">
-                {activityFeed.map((act) => (
-                  <div
-                    key={act.id}
-                    className="flex items-start gap-3 text-xs pb-3.5 border-b border-[#F2ECE4] last:border-0 last:pb-0"
-                  >
-                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EFF2EC] text-[#6C765E]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                    </div>
-                    <div>
-                      <p className="font-medium text-[#242323] leading-snug">{act.event}</p>
-                      <span className="text-[10px] text-[#6B6562]">{act.time}</span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 2: Users */}
-        {activeTab === "users" && (
-          <section className="rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-7 shadow-xs space-y-6 animate-fade-in">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E5DBD0]">
-              <div>
-                <h3 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
-                  Members Directory
-                </h3>
-                <p className="text-xs text-[#6B6562]">
-                  Onboarding status and wardrobe volume
-                </p>
-              </div>
-
-              <div className="relative w-full sm:w-72">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A938E]" />
-                <input
-                  type="text"
-                  value={userSearch}
-                  onChange={(e) => setUserSearch(e.target.value)}
-                  placeholder="Filter members..."
-                  className="h-10 w-full rounded-full border border-[#D6C8B9] bg-[#FDFBF8] pl-10 pr-4 text-xs text-[#242323] outline-none focus:border-[#242323] focus:bg-white"
-                />
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E5DBD0] text-[#6B6562] uppercase tracking-wider text-[10px]">
-                    <th className="py-3 px-4">Member</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Style Profile</th>
-                    <th className="py-3 px-4">Pieces</th>
-                    <th className="py-3 px-4">Joined</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#F2ECE4]">
-                  {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-[#FDFBF8] transition">
-                      <td className="py-3.5 px-4 font-semibold text-[#242323]">
-                        <div className="flex items-center gap-2.5">
-                          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#E8DED3] text-[10px] font-bold text-[#242323]">
-                            {u.name.charAt(0)}
-                          </span>
-                          <span>{u.name}</span>
-                        </div>
-                      </td>
-                      <td className="py-3.5 px-4 text-[#6B6562]">{u.email}</td>
-                      <td className="py-3.5 px-4">
-                        <span
-                          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                            u.profileCompleted
-                              ? "bg-[#EFF2EC] text-[#6C765E]"
-                              : "bg-[#F6ECEC] text-[#A77B85]"
-                          }`}
-                        >
-                          {u.profileCompleted ? "Completed ✓" : "Pending"}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 font-semibold text-[#242323]">
-                        {u.items}
-                      </td>
-                      <td className="py-3.5 px-4 text-[#6B6562]">{u.joined}</td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-block rounded-full bg-[#F2ECE4] px-2.5 py-0.5 text-[10px] font-semibold text-[#242323]">
-                          {u.status}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {/* Tab 3: Taxonomy */}
-        {activeTab === "taxonomy" && (
-          <section className="rounded-3xl border border-[#E5DBD0] bg-white p-6 sm:p-7 shadow-xs space-y-6 animate-fade-in">
-            <div className="pb-4 border-b border-[#E5DBD0]">
-              <h3 className="font-serif-editorial text-2xl font-semibold text-[#242323]">
-                Apparel Taxonomy
-              </h3>
-              <p className="text-xs text-[#6B6562]">
-                Active category classifications aligned with wardrobe schema
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {[
-                { name: "Tops", desc: "Shirts, T-shirts, Blouses, Kurtis, Knitwear", status: "Active" },
-                { name: "Bottoms", desc: "Trousers, Jeans, Skirts, Palazzos, Shorts", status: "Active" },
-                { name: "Dresses", desc: "Maxi, Midi, Slip dresses, Gowns, Sarees", status: "Active" },
-                { name: "Outerwear", desc: "Blazers, Trenches, Coats, Leather jackets", status: "Active" },
-                { name: "Shoes", desc: "Loafers, Boots, Heels, Sneakers, Sandals", status: "Active" },
-                { name: "Bags & Accessories", desc: "Handbags, Totes, Scarves, Jewelry, Belts", status: "Active" },
-              ].map((item) => (
-                <div
-                  key={item.name}
-                  className="rounded-2xl border border-[#E5DBD0] bg-[#FDFBF8] p-5 space-y-2 transition hover:border-[#C98F91]"
-                >
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-serif-editorial text-lg font-semibold text-[#242323]">
-                      {item.name}
-                    </h4>
-                    <span className="rounded-full bg-[#EFF2EC] px-2.5 py-0.5 text-[10px] font-semibold text-[#6C765E]">
-                      {item.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#6B6562] leading-relaxed">{item.desc}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </main>
-
-      <Footer variant="minimal" />
-    </div>
-  );
+    {reportDetail&&<div className="fixed inset-0 z-50 flex items-center justify-center bg-[#211B1BCC] p-4" onMouseDown={e=>e.target===e.currentTarget&&setReportDetail(null)}><section className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-[#FFFEFA] p-6 shadow-2xl"><div className="flex items-start justify-between"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-[#B25B60]">{reportDetail.reportId} · {reportDetail.category}</p><h2 className="mt-1 font-serif-editorial text-2xl font-semibold">{reportDetail.subject}</h2><p className="mt-1 text-xs text-[#80736D]">{reportDetail.userName} · {reportDetail.userEmail} · {new Date(reportDetail.createdAt).toLocaleString()}</p></div><button onClick={()=>setReportDetail(null)}><X className="h-5 w-5"/></button></div><p className="mt-5 whitespace-pre-wrap rounded-2xl bg-[#F7F4ED] p-4 text-sm leading-6">{reportDetail.description}</p>{reportDetail.attachmentUrl&&<img src={reportDetail.attachmentUrl} alt="User report attachment" className="mt-4 max-h-64 rounded-2xl object-contain"/>}<div className="mt-5 grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold">Status<select className={`${input} mt-2 w-full`} value={reportDetail.status} onChange={e=>setReportDetail({...reportDetail,status:e.target.value})}>{["Pending","In Review","Resolved","Closed"].map(x=><option key={x}>{x}</option>)}</select></label><label className="text-xs font-semibold">Priority<select className={`${input} mt-2 w-full`} value={reportDetail.priority} onChange={e=>setReportDetail({...reportDetail,priority:e.target.value})}>{["Low","Medium","High"].map(x=><option key={x}>{x}</option>)}</select></label></div><label className="mt-4 block text-xs font-semibold">Response visible to member<textarea maxLength={5000} rows={3} className="input-luxury mt-2 w-full rounded-xl px-3 py-2 text-xs" value={reportDetail.adminResponse||""} onChange={e=>setReportDetail({...reportDetail,adminResponse:e.target.value})}/></label><label className="mt-4 block text-xs font-semibold">Private admin notes<textarea maxLength={5000} rows={3} className="input-luxury mt-2 w-full rounded-xl px-3 py-2 text-xs" value={reportDetail.adminNotes||""} onChange={e=>setReportDetail({...reportDetail,adminNotes:e.target.value})}/></label><div className="mt-5 flex justify-end gap-2"><button onClick={()=>setReportDetail(null)} className="rounded-full border px-4 py-2.5 text-xs">Cancel</button><button onClick={async()=>{await saveReport();setReportDetail(null);}} className="rounded-full bg-[#2D2626] px-5 py-2.5 text-xs font-semibold text-white">Save report</button></div></section></div>}
+  </div>;
 }
